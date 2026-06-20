@@ -17,7 +17,6 @@ services:
       LOG_LEVEL: info
     ports:
       - "3001:3001"
-
     networks:
       - pcp-net
 
@@ -35,31 +34,31 @@ services:
     networks:
       - pcp-net
 
-  # charging-session-service:
-  #   build: ./charging-session-service
-  #   container_name: charging-session-service
-  #   restart: unless-stopped
-  #   environment:
-  #     PORT: 3005
-  #     MONGODB_URI: ${SESSION_MONGODB_URI}
-  #     LOG_LEVEL: info
-  #   ports:
-  #     - "3005:3005"
-  #   networks:
-  #     - pcp-net
+  charging-session-service:
+    build: ./charging-session-service
+    container_name: charging-session-service
+    restart: unless-stopped
+    environment:
+      PORT: 3005
+      MONGODB_URI: ${SESSION_MONGODB_URI}
+      LOG_LEVEL: info
+    ports:
+      - "3005:3005"
+    networks:
+      - pcp-net
 
-  # statistics-service:
-  #   build: ./statistics-service
-  #   container_name: statistics-service
-  #   restart: unless-stopped
-  #   environment:
-  #     PORT: 3006
-  #     BOOKING_SERVICE_URL: "http://booking-service:3004"
-  #     LOG_LEVEL: info
-  #   ports:
-  #     - "3006:3006"
-  #   networks:
-  #     - pcp-net
+  statistics-service:
+    build: ./statistics-service
+    container_name: statistics-service
+    restart: unless-stopped
+    environment:
+      PORT: 3006
+      BOOKING_SERVICE_URL: "http://booking-service:3004"
+      LOG_LEVEL: info
+    ports:
+      - "3006:3006"
+    networks:
+      - pcp-net
 
 networks:
   pcp-net:
