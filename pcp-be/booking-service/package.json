@@ -1,0 +1,30 @@
+{
+  "name": "booking-service",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "dev-local-db": "node src/runLocalDev.js",
+    "test": "mocha --recursive src/tests/**/*.test.js --timeout 10000",
+    "e2e-local": "node src/tests/e2eLocal.js",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "mongoose": "^9.6.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "chai": "^6.2.2",
+    "eslint": "^10.4.1",
+    "globals": "^17.6.0",
+    "mocha": "^11.7.6",
+    "mongodb-memory-server": "^11.2.0",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.2.2"
+  }
+}
