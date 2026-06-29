@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
+import { generateToken } from "../utils/generateToken.js";
 
 export const create = async (userData) => {
   const { name, email, password, roles } = userData;
@@ -19,7 +20,9 @@ export const create = async (userData) => {
     roles,
   });
 
-  return user;
+  const token = generateToken({ id: user.id, email: user.email });
+
+  return { user: token };
 };
 
 export const findAll = async () => {
