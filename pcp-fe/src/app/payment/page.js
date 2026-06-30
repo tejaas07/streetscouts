@@ -4,7 +4,9 @@ import React from "react";
 const page = () => {
   return (
     <>
-      <Payment />
+      <div className="flex min-h-svh w-full items-center justify-center p-6 gap-4 md:p-10">
+        <Payment />
+      </div>
     </>
   );
 };
