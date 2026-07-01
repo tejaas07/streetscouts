@@ -1,18 +1,15 @@
-import { Request, Response, NextFunction } from "express";
 import { ZodError } from "zod";
 import { logger } from "../config/logger.js";
 
 export class AppError extends Error {
-  constructor(
-    public message: string,
-    public statusCode: number
-  ) {
+  constructor(message, statusCode) {
     super(message);
     this.name = "AppError";
+    this.statusCode = statusCode;
   }
 }
 
-export const notFoundHandler = (req: Request, res: Response): void => {
+export const notFoundHandler = (req, res) => {
   res.status(404).json({
     success: false,
     error: `Route ${req.method} ${req.originalUrl} not found`,
@@ -20,12 +17,7 @@ export const notFoundHandler = (req: Request, res: Response): void => {
   });
 };
 
-export const errorHandler = (
-  err: Error,
-  req: Request,
-  res: Response,
-  _next: NextFunction
-): void => {
+export const errorHandler = (err, req, res, _next) => {
   let statusCode = 500;
   let error = "Internal Server Error";
 
@@ -34,9 +26,7 @@ export const errorHandler = (
     error = err.message;
   } else if (err instanceof ZodError) {
     statusCode = 400;
-    error = err.issues
-      .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
-      .join("; ");
+    error = err.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
   }
 
   logger.error(

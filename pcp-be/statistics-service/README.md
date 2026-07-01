@@ -3,7 +3,7 @@
 Computes station-level usage and revenue statistics for the **Park & Charge Platform**.
 
 - **Port:** `3006`
-- **Stack:** Node.js · TypeScript (strict) · Express · axios
+- **Stack:** Node.js (ESM) · Express · axios
 - **Communication:** REST only — fetches raw bookings from the BookingService and aggregates on the fly. **Stateless** (no database).
 
 ## How it works
@@ -34,12 +34,11 @@ Responses follow `{ success: true, data }` / `{ success: false, error, statusCod
 ```bash
 npm install
 cp .env.example .env          # set BOOKING_SERVICE_URL (booking-service:3004)
-npm run dev                    # tsx watch on src/server.ts
+npm run dev                    # nodemon src/server.js
 ```
 
-## Build & run
+## Run
 
 ```bash
-npm run build                  # tsc -> dist/
-npm start                      # node dist/server.js
+npm start                      # node src/server.js
 ```
