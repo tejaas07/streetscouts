@@ -1,26 +1,24 @@
 import express from "express";
 import cors from "cors";
-
-import userRoutes from "./routes/userRoutes.js";
-import authRoutes from "./routes/authRoutes.js";
+import statisticsRoutes from "./routes/statisticsRoutes.js";
+import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 
 app.use(cors());
-
 app.use(express.json());
-
 app.use(express.urlencoded({ extended: true }));
 
-app.get("/", (req, res) => {
-  res.json({
+app.get("/health", (_req, res) => {
+  res.status(200).json({
     success: true,
-    message: "API is running",
+    data: { status: "ok", service: "statistics-service" },
   });
 });
 
-app.use("/api/users", userRoutes);
+app.use("/statistics", statisticsRoutes);
 
-app.use("/api/auth", authRoutes);
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;

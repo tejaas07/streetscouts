@@ -1,0 +1,67 @@
+# Docker Compose in the Park & Charge Platform:
+#   - charging-session-service (3005)  -> MongoDB Atlas (session_db)
+#   - statistics-service       (3006)  -> stateless, calls BookingService
+#
+# MongoDB Atlas is an external (cloud) cluster, so there is NO local db container.
+#  Make sure booking-service joins the `pcp-net` network.
+
+services:
+  user-service:
+    build:
+      context: ./user-service
+    container_name: user-service
+    restart: unless-stopped
+    environment:
+      PORT: 3001
+      MONGODB_URI: ${MONGO_URI}
+      LOG_LEVEL: info
+    ports:
+      - "3001:3001"
+    networks:
+      - pcp-net
+
+  payment-service:
+    build:
+      context: ./payment-service
+    container_name: payment-service
+    restart: unless-stopped
+    environment:
+      PORT: 3002
+      MONGODB_URI: ${MONGO_URI}
+      LOG_LEVEL: info
+    ports:
+      - "3002:3002"
+    networks:
+      - pcp-net
+
+  charging-session-service:
+    build: ./charging-session-service
+    container_name: charging-session-service
+    restart: unless-stopped
+    environment:
+      PORT: 3005
+      MONGODB_URI: ${SESSION_MONGODB_URI}
+      LOG_LEVEL: info
+    ports:
+      - "3005:3005"
+    networks:
+      - pcp-net
+
+  statistics-service:
+    build: ./statistics-service
+    container_name: statistics-service
+    restart: unless-stopped
+    environment:
+      PORT: 3006
+      BOOKING_SERVICE_URL: "http://booking-service:3004"
+      LOG_LEVEL: info
+    ports:
+      - "3006:3006"
+    networks:
+      - pcp-net
+
+networks:
+  pcp-net:
+    driver: bridge
+    # If booking-service defines its own compose, mark this network `external: true`
+    # in both files (or use a single shared compose) so the services can reach each other.

@@ -1,10 +1,10 @@
 import express from "express";
 import cors from "cors";
-
-import userRoutes from "./routes/userRoutes.js";
-import authRoutes from "./routes/authRoutes.js";
+import dotenv from "dotenv";
+import paymentRoutes from "./routes/paymentRoutes.js";
 
 const app = express();
+dotenv.config();
 
 app.use(cors());
 
@@ -19,8 +19,6 @@ app.get("/", (req, res) => {
   });
 });
 
-app.use("/api/users", userRoutes);
-
-app.use("/api/auth", authRoutes);
+app.use("/api/payments", paymentRoutes);
 
 export default app;
