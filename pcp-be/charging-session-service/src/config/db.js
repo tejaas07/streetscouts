@@ -2,12 +2,12 @@ import mongoose from "mongoose";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
 
-export const connectDB = async (): Promise<void> => {
+export const connectDB = async () => {
   await mongoose.connect(env.MONGODB_URI);
   logger.info("MongoDB connected");
 };
 
-export const disconnectDB = async (): Promise<void> => {
+export const disconnectDB = async () => {
   await mongoose.disconnect();
   logger.info("MongoDB disconnected");
 };

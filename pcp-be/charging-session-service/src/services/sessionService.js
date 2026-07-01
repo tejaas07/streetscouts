@@ -1,19 +1,13 @@
-import { SessionStatus } from "../types/session.types.js";
-import { SessionDocument } from "../models/Session.model.js";
+import { SessionStatus } from "../models/Session.js";
 import * as sessionRepository from "../repositories/sessionRepository.js";
 import { AppError } from "../middleware/errorHandler.js";
 
-const computeDurationMinutes = (start: Date, end: Date): number =>
+const computeDurationMinutes = (start, end) =>
   Math.max(0, Math.round((end.getTime() - start.getTime()) / 60000));
 
-const stopSession = async (
-  sessionId: string,
-  nextStatus: SessionStatus.COMPLETED | SessionStatus.CANCELLED
-): Promise<SessionDocument> => {
+const stopSession = async (sessionId, nextStatus) => {
   const session = await sessionRepository.findById(sessionId);
-  if (!session) {
-    throw new AppError(`Session ${sessionId} not found`, 404);
-  }
+  if (!session) throw new AppError(`Session ${sessionId} not found`, 404);
   if (session.status !== SessionStatus.ACTIVE) {
     const verb = nextStatus === SessionStatus.COMPLETED ? "end" : "cancel";
     throw new AppError(
@@ -31,46 +25,31 @@ const stopSession = async (
     endTime,
     durationMinutes
   );
-  if (!updated) {
-    throw new AppError(`Session ${sessionId} not found`, 404);
-  }
+  if (!updated) throw new AppError(`Session ${sessionId} not found`, 404);
   return updated;
 };
 
-export const startSession = async (
-  bookingId: string,
-  stationId: string,
-  userId: string
-): Promise<SessionDocument> => {
+export const startSession = async (bookingId, stationId, userId) => {
   const existing = await sessionRepository.findByBookingId(bookingId);
   if (existing) {
-    throw new AppError(
-      `A session already exists for booking ${bookingId}`,
-      409
-    );
+    throw new AppError(`A session already exists for booking ${bookingId}`, 409);
   }
   return sessionRepository.create({ bookingId, stationId, userId });
 };
 
-export const endSession = (sessionId: string): Promise<SessionDocument> =>
+export const endSession = (sessionId) =>
   stopSession(sessionId, SessionStatus.COMPLETED);
 
-export const cancelSession = (sessionId: string): Promise<SessionDocument> =>
+export const cancelSession = (sessionId) =>
   stopSession(sessionId, SessionStatus.CANCELLED);
 
-export const getSession = async (
-  sessionId: string
-): Promise<SessionDocument> => {
+export const getSession = async (sessionId) => {
   const session = await sessionRepository.findById(sessionId);
-  if (!session) {
-    throw new AppError(`Session ${sessionId} not found`, 404);
-  }
+  if (!session) throw new AppError(`Session ${sessionId} not found`, 404);
   return session;
 };
 
-export const getSessionByBooking = async (
-  bookingId: string
-): Promise<SessionDocument> => {
+export const getSessionByBooking = async (bookingId) => {
   const session = await sessionRepository.findByBookingId(bookingId);
   if (!session) {
     throw new AppError(`No session found for booking ${bookingId}`, 404);

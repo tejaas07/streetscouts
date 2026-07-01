@@ -3,7 +3,7 @@
 Manages the lifecycle of EV charging sessions for the **Park & Charge Platform**.
 
 - **Port:** `3005`
-- **Stack:** Node.js · TypeScript (strict) · Express · Mongoose · MongoDB Atlas (`session_db`)
+- **Stack:** Node.js (ESM) · Express · Mongoose · MongoDB Atlas (`session_db`)
 - **Communication:** REST only (no message queues)
 
 ## Domain
@@ -33,21 +33,20 @@ Responses follow `{ success: true, data }` / `{ success: false, error, statusCod
 ## Layers
 
 `Route → Controller → Service → Repository → Mongoose model` (strict, never skipped).
-Env is validated with zod in `src/config/env.ts`; logging via pino.
+Env is validated with zod in `src/config/env.js`; request validation via zod in `src/middleware/validate.js`; logging via pino.
 
 ## Local development
 
 ```bash
 npm install
 cp .env.example .env          # set MONGODB_URI (Atlas, db = session_db)
-npm run dev                    # tsx watch on src/server.ts
+npm run dev                    # nodemon src/server.js
 ```
 
-## Build & run
+## Run
 
 ```bash
-npm run build                  # tsc -> dist/
-npm start                      # node dist/server.js
+npm start                      # node src/server.js
 ```
 
 ## Docker

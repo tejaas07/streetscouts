@@ -3,7 +3,7 @@ import { connectDB, disconnectDB } from "./config/db.js";
 import { logger } from "./config/logger.js";
 import app from "./app.js";
 
-const start = async (): Promise<void> => {
+const start = async () => {
   try {
     await connectDB();
     app.listen(Number(env.PORT), () => {
@@ -15,13 +15,13 @@ const start = async (): Promise<void> => {
   }
 };
 
-const shutdown = async (signal: string): Promise<void> => {
+const shutdown = async (signal) => {
   logger.info(`${signal} received, shutting down`);
   await disconnectDB();
   process.exit(0);
 };
 
-process.on("SIGINT", () => void shutdown("SIGINT"));
-process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
 
-void start();
+start();

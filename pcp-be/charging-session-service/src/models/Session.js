@@ -1,21 +1,12 @@
-import { Schema, model, HydratedDocument } from "mongoose";
-import { SessionStatus } from "../types/session.types.js";
+import mongoose from "mongoose";
 
-export interface ISession {
-  bookingId: string;
-  stationId: string;
-  userId: string;
-  startTime: Date;
-  endTime?: Date;
-  status: SessionStatus;
-  durationMinutes?: number;
-  createdAt: Date;
-  updatedAt: Date;
-}
+export const SessionStatus = Object.freeze({
+  ACTIVE: "ACTIVE",
+  COMPLETED: "COMPLETED",
+  CANCELLED: "CANCELLED",
+});
 
-export type SessionDocument = HydratedDocument<ISession>;
-
-const sessionSchema = new Schema<ISession>(
+const sessionSchema = new mongoose.Schema(
   {
     bookingId: { type: String, required: true, unique: true },
     stationId: { type: String, required: true },
@@ -43,4 +34,6 @@ sessionSchema.set("toJSON", {
   },
 });
 
-export const Session = model<ISession>("Session", sessionSchema);
+const Session = mongoose.model("Session", sessionSchema);
+
+export default Session;

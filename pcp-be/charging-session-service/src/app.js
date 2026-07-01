@@ -1,15 +1,15 @@
-import express, { Application, Request, Response } from "express";
+import express from "express";
 import cors from "cors";
 import sessionRoutes from "./routes/sessionRoutes.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 
-const app: Application = express();
+const app = express();
 
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.get("/health", (_req: Request, res: Response) => {
+app.get("/health", (_req, res) => {
   res.status(200).json({
     success: true,
     data: { status: "ok", service: "charging-session-service" },
