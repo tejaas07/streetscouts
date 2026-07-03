@@ -78,3 +78,51 @@ export const cancelBooking = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+export const confirmBooking = async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) return res.status(404).json({ message: "Booking not found" });
+    if (booking.bookingStatus === "CANCELLED") {
+      return res.status(400).json({ message: "Booking is cancelled" });
+    }
+
+    // idempotent: if already confirmed, return it
+    if (booking.bookingStatus === "CONFIRMED") {
+      return res.status(200).json(booking);
+    }
+
+    booking.bookingStatus = "CONFIRMED";
+    booking.confirmedAt = new Date();
+    await booking.save();
+
+    // attempt to start a charging session in the charging-session-service
+    const CHARGING_SESSION_URL = process.env.CHARGING_SESSION_URL || "http://charging-session-service:3007";
+
+    try {
+      const slot = await Slot.findById(booking.slotId);
+      const payload = {
+        bookingId: booking._id.toString(),
+        stationId: slot ? slot.stationId.toString() : undefined,
+        userId: booking.userId,
+      };
+
+      const resFetch = await fetch(`${CHARGING_SESSION_URL}/sessions/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!resFetch.ok) {
+        // log but do not fail the confirm operation
+        console.error("Failed to start charging session", await resFetch.text());
+      }
+    } catch (err) {
+      console.error("Error calling charging-session-service:", err.message || err);
+    }
+
+    res.status(200).json(booking);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};

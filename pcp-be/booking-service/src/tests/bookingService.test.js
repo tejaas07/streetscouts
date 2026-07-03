@@ -92,6 +92,34 @@ describe("Booking Service API (in-memory MongoDB)", () => {
     expect(bookingRes.status).to.equal(201);
     expect(bookingRes.body).to.have.property("bookingStatus", "PENDING_PAYMENT");
 
+    // confirm booking -> should trigger charging-session-service /sessions/start
+    // start a mock charging-session-service receiver
+    const express = (await import("express")).default;
+    const csApp = express();
+    csApp.use(express.json());
+    let received = null;
+    csApp.post("/sessions/start", (req, res) => {
+      received = req.body;
+      res.status(201).json({ success: true, data: { sessionId: "sess-1" } });
+    });
+
+    const srv = await new Promise((resolve) => {
+      const s = csApp.listen(0, () => resolve(s));
+    });
+    const port = srv.address().port;
+    process.env.CHARGING_SESSION_URL = `http://localhost:${port}`;
+
+    const confirmRes = await request(app).put(`/api/bookings/${bookingRes.body._id}/confirm`).send();
+    expect(confirmRes.status).to.equal(200);
+    expect(confirmRes.body).to.have.property("bookingStatus", "CONFIRMED");
+
+    // give some time for the internal fetch to call the mock server
+    await new Promise((r) => setTimeout(r, 100));
+    expect(received).to.be.an("object");
+    expect(received).to.have.property("bookingId", bookingRes.body._id);
+
+    srv.close();
+
     const cancelRes = await request(app).put(`/api/bookings/${bookingRes.body._id}/cancel`).send();
     expect(cancelRes.status).to.equal(200);
     expect(cancelRes.body).to.have.property("bookingStatus", "CANCELLED");
