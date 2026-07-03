@@ -96,7 +96,8 @@ export const confirmBooking = async (req, res) => {
     booking.confirmedAt = new Date();
     await booking.save();
 
-    // attempt to start a charging session in the charging-session-service with retries
+    // Notify charging-session-service to start the session
+    // Include retries with exponential backoff in case the service is slow to respond
     const CHARGING_SESSION_URL = process.env.CHARGING_SESSION_URL || "http://charging-session-service:3007";
 
     const postWithRetry = async (url, body, attempts = 3, delay = 300) => {
@@ -117,7 +118,7 @@ export const confirmBooking = async (req, res) => {
           return data;
         } catch (e) {
           lastErr = e;
-          // exponential backoff
+          // Back off and retry: 300ms, 600ms, 1200ms
           await new Promise((resolve) => setTimeout(resolve, delay * Math.pow(2, i)));
         }
       }
@@ -133,17 +134,18 @@ export const confirmBooking = async (req, res) => {
       };
 
       const result = await postWithRetry(`${CHARGING_SESSION_URL}/sessions/start`, payload, 3, 200);
-      // expected result: { success: true, data: { sessionId: '...' } }
+      // Service returns { success: true, data: { sessionId: '...' } }
       if (result && result.success && result.data && result.data.sessionId) {
         booking.chargingSessionId = result.data.sessionId;
         await booking.save();
       } else if (result && result.sessionId) {
-        // some services may return sessionId directly
+        // Handle alternate response format
         booking.chargingSessionId = result.sessionId;
         await booking.save();
       }
     } catch (err) {
-      console.error("Failed to create charging session after retries:", err.message || err);
+      // Log but don't fail — session creation is best-effort
+      console.error("Could not create charging session:", err.message || err);
     }
 
     res.status(200).json(booking);
