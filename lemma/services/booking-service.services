@@ -1,0 +1,77 @@
+import datatypes from "../domain/booking.data" as BookingDomain
+
+microservice BookingService {
+
+    interface StationInterface {
+
+        // POST /stations
+        createStation(name: string, powerCapacityKw: double, connectorType: string, location: BookingDomain.Location, ownerId: string)
+            : BookingDomain.Station,
+
+        // GET /stations
+        getAllStations()
+            : BookingDomain.Station[],
+
+        // GET /stations/:id
+        getStationById(stationId: string)
+            : BookingDomain.Station,
+
+        // PUT /stations/:id
+        updateStation(stationId: string, station: BookingDomain.Station)
+            : BookingDomain.Station,
+
+        // DELETE /stations/:id
+        deleteStation(stationId: string)
+            : boolean
+    }
+
+    interface SlotInterface {
+
+        // POST /slots
+        createSlot(stationId: string, startTime: date, endTime: date, offeredPrice: double)
+            : BookingDomain.Slot,
+
+        // GET /slots/station/:stationId
+        getSlotsByStation(stationId: string)
+            : BookingDomain.Slot[],
+
+        // GET /slots/:id
+        getSlotById(slotId: string)
+            : BookingDomain.Slot,
+
+        // PUT /slots/:id
+        updateSlot(slotId: string, slot: BookingDomain.Slot)
+            : BookingDomain.Slot,
+
+        // DELETE /slots/:id
+        deleteSlot(slotId: string)
+            : boolean
+    }
+
+    interface BookingInterface {
+
+        // POST /bookings
+        createBooking(request: BookingDomain.BookingRequest)
+            : BookingDomain.Booking,
+
+        // GET /bookings/:id
+        getBookingById(bookingId: string)
+            : BookingDomain.Booking,
+
+        // GET /bookings/user/:userId
+        getBookingsByUser(userId: string)
+            : BookingDomain.Booking[],
+
+        // PUT /bookings/:id/confirm
+        confirmBooking(bookingId: string)
+            : BookingDomain.BookingConfirmation,
+
+        // PUT /bookings/:id/cancel
+        cancelBooking(bookingId: string)
+            : BookingDomain.Booking,
+
+        // PUT /bookings/:id/complete
+        completeBooking(bookingId: string)
+            : BookingDomain.Booking
+    }
+}
