@@ -1,0 +1,122 @@
+// Deployment Model for StreetScouts Microservices Architecture
+// Represents containerized services and infrastructure nodes
+
+import services from "../services/booking-service.services" as BookingServiceSpec
+import services from "../services/charging-session-service.services" as ChargingServiceSpec
+import services from "../services/statistics-service.services" as StatisticsServiceSpec
+
+// @technology(Docker)
+container BookingServiceContainer {
+    deployment technology Docker::_deployment.Docker
+
+    deploys BookingServiceSpec::BookingService {
+        aspects {
+            Docker::_aspects.Dockerfile (
+                'FROM node:20-alpine
+                WORKDIR /app
+                COPY package*.json ./
+                RUN npm install
+                COPY . .
+                EXPOSE 3005
+                CMD ["node", "src/server.js"]'
+            )
+        }
+    }
+
+    default values {
+        basic endpoints {
+            http: "http://localhost:3005",
+            http_api: "http://localhost:3005/api"
+        }
+    }
+}
+
+// @technology(Docker)
+container ChargingSessionServiceContainer {
+    deployment technology Docker::_deployment.Docker
+
+    deploys ChargingServiceSpec::ChargingSessionService {
+        aspects {
+            Docker::_aspects.Dockerfile (
+                'FROM node:20-alpine
+                WORKDIR /app
+                COPY package*.json ./
+                RUN npm install
+                COPY . .
+                EXPOSE 3007
+                CMD ["node", "src/server.js"]'
+            )
+        }
+    }
+
+    default values {
+        basic endpoints {
+            http: "http://localhost:3007",
+            http_api: "http://localhost:3007/api"
+        }
+    }
+}
+
+// @technology(Docker)
+container StatisticsServiceContainer {
+    deployment technology Docker::_deployment.Docker
+
+    deploys StatisticsServiceSpec::StatisticsService {
+        aspects {
+            Docker::_aspects.Dockerfile (
+                'FROM node:20-alpine
+                WORKDIR /app
+                COPY package*.json ./
+                RUN npm install
+                COPY . .
+                EXPOSE 3006
+                CMD ["node", "src/server.js"]'
+            )
+        }
+    }
+
+    default values {
+        basic endpoints {
+            http: "http://localhost:3006",
+            http_api: "http://localhost:3006/api"
+        }
+    }
+}
+
+// @technology(Docker)
+container UserServiceContainer {
+    deployment technology Docker::_deployment.Docker
+
+    default values {
+        basic endpoints {
+            http: "http://localhost:3001",
+            http_api: "http://localhost:3001/api"
+        }
+    }
+}
+
+// @technology(Docker)
+container PaymentServiceContainer {
+    deployment technology Docker::_deployment.Docker
+
+    default values {
+        basic endpoints {
+            http: "http://localhost:3002",
+            http_api: "http://localhost:3002/api"
+        }
+    }
+}
+
+// Infrastructure: MongoDB Database
+infrastructure MongoDBDatabase {
+    // MongoDB instance for booking and session data
+    // Runs on port 27017
+    // Environment: MONGO_URI for production, local container for development
+}
+
+// Infrastructure: Docker Bridge Network
+infrastructure PCPNetwork {
+    // pcp-net: Bridge network for inter-service communication
+    // Allows services to discover and communicate with each other
+    // Services reference each other by container name (DNS resolution)
+}
