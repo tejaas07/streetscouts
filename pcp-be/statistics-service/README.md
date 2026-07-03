@@ -33,7 +33,7 @@ Responses follow `{ success: true, data }` / `{ success: false, error, statusCod
 
 ```bash
 npm install
-cp .env.example .env          # set BOOKING_SERVICE_URL (booking-service:3004)
+cp .env.example .env          # set BOOKING_SERVICE_URL (booking-service:3005/api)
 npm run dev                    # nodemon src/server.js
 ```
 

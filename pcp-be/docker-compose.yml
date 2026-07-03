@@ -3,8 +3,8 @@
 #   - statistics-service       (3006)  -> stateless, calls BookingService
 #
 # MongoDB Atlas is an external (cloud) cluster, so there is NO local db container.
-#  Make sure booking-service joins the `pcp-net` network.
-
+# Make sure booking-service joins the `pcp-net` network.
+# booking-service runs on port 3005 and is reachable as `http://booking-service:3005/api`
 services:
   user-service:
     build:
@@ -39,8 +39,21 @@ services:
     container_name: charging-session-service
     restart: unless-stopped
     environment:
-      PORT: 3005
+      PORT: 3007
       MONGODB_URI: ${SESSION_MONGODB_URI}
+      LOG_LEVEL: info
+    ports:
+      - "3007:3007"
+    networks:
+      - pcp-net
+
+  booking-service:
+    build: ./booking-service
+    container_name: booking-service
+    restart: unless-stopped
+    environment:
+      PORT: 3005
+      MONGODB_URI: ${MONGO_URI}
       LOG_LEVEL: info
     ports:
       - "3005:3005"
@@ -53,7 +66,7 @@ services:
     restart: unless-stopped
     environment:
       PORT: 3006
-      BOOKING_SERVICE_URL: "http://booking-service:3004"
+      BOOKING_SERVICE_URL: "http://booking-service:3005/api"
       LOG_LEVEL: info
     ports:
       - "3006:3006"

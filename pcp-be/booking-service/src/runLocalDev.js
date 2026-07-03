@@ -8,7 +8,7 @@ dotenv.config();
 const mongoServer = await MongoMemoryServer.create();
 const mongoUri = mongoServer.getUri();
 process.env.MONGO_URI = mongoUri;
-process.env.PORT = process.env.PORT || "5001";
+process.env.PORT = process.env.PORT || "3005";
 
 await mongoose.connect(mongoUri);
 

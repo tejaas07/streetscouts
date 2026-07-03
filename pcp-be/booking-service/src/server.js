@@ -7,7 +7,7 @@ dotenv.config();
 
 await connectDB();
 
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 3005;
 
 app.listen(PORT, () => {
   console.log(`Booking service running on port ${PORT}`);
