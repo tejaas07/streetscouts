@@ -1,0 +1,29 @@
+# Local development override: adds a local MongoDB container
+# 
+# Use this file when developing locally to avoid needing a remote MongoDB Atlas instance.
+# Docker will merge this with docker-compose.yml to include the mongo service.
+#
+# Command: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+
+
+services:
+  mongo:
+    image: mongo:7.0
+    container_name: mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: charging_db
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - pcp-net
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mongo-data:

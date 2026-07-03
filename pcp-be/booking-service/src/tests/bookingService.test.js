@@ -92,8 +92,8 @@ describe("Booking Service API (in-memory MongoDB)", () => {
     expect(bookingRes.status).to.equal(201);
     expect(bookingRes.body).to.have.property("bookingStatus", "PENDING_PAYMENT");
 
-    // confirm booking -> should trigger charging-session-service /sessions/start
-    // start a mock charging-session-service receiver
+    // When we confirm a booking, it should notify the charging-session-service
+    // Spin up a test server to capture the notification
     const express = (await import("express")).default;
     const csApp = express();
     csApp.use(express.json());
@@ -109,14 +109,13 @@ describe("Booking Service API (in-memory MongoDB)", () => {
     const port = srv.address().port;
     process.env.CHARGING_SESSION_URL = `http://localhost:${port}`;
 
-
     const confirmRes = await request(app).put(`/api/bookings/${bookingRes.body._id}/confirm`).send();
     expect(confirmRes.status).to.equal(200);
     expect(confirmRes.body).to.have.property("bookingStatus", "CONFIRMED");
-    // booking should contain chargingSessionId persisted from charging-session-service
+    // Verify the session ID was persisted on the booking
     expect(confirmRes.body).to.have.property("chargingSessionId", "sess-1");
 
-    // give some time for the internal fetch to call the mock server (redundant if synchronous)
+    // Wait a moment for the async call to complete
     await new Promise((r) => setTimeout(r, 50));
     expect(received).to.be.an("object");
     expect(received).to.have.property("bookingId", bookingRes.body._id);
