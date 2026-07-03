@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
-const API_BASE = process.env.NEXT_PUBLIC_BOOKING_API_URL || "http://localhost:5001";
+const API_BASE = process.env.NEXT_PUBLIC_BOOKING_SERVICE_URL || "http://localhost:3005/api";
 
 const buildStaticMapUrl = (latitude, longitude, zoom = 13, width = 660, height = 260) => {
   const lat = Number(latitude);
