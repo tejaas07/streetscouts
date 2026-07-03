@@ -16,6 +16,7 @@ const bookingSchema = new mongoose.Schema(
     createdAt: { type: Date, default: Date.now },
     confirmedAt: { type: Date },
     cancelledAt: { type: Date },
+    chargingSessionId: { type: String },
   },
   { timestamps: true },
 );
