@@ -109,12 +109,15 @@ describe("Booking Service API (in-memory MongoDB)", () => {
     const port = srv.address().port;
     process.env.CHARGING_SESSION_URL = `http://localhost:${port}`;
 
+
     const confirmRes = await request(app).put(`/api/bookings/${bookingRes.body._id}/confirm`).send();
     expect(confirmRes.status).to.equal(200);
     expect(confirmRes.body).to.have.property("bookingStatus", "CONFIRMED");
+    // booking should contain chargingSessionId persisted from charging-session-service
+    expect(confirmRes.body).to.have.property("chargingSessionId", "sess-1");
 
-    // give some time for the internal fetch to call the mock server
-    await new Promise((r) => setTimeout(r, 100));
+    // give some time for the internal fetch to call the mock server (redundant if synchronous)
+    await new Promise((r) => setTimeout(r, 50));
     expect(received).to.be.an("object");
     expect(received).to.have.property("bookingId", bookingRes.body._id);
 

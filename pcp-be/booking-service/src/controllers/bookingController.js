@@ -96,8 +96,33 @@ export const confirmBooking = async (req, res) => {
     booking.confirmedAt = new Date();
     await booking.save();
 
-    // attempt to start a charging session in the charging-session-service
+    // attempt to start a charging session in the charging-session-service with retries
     const CHARGING_SESSION_URL = process.env.CHARGING_SESSION_URL || "http://charging-session-service:3007";
+
+    const postWithRetry = async (url, body, attempts = 3, delay = 300) => {
+      let lastErr;
+      for (let i = 0; i < attempts; i++) {
+        try {
+          const r = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          if (!r.ok) {
+            const text = await r.text();
+            lastErr = new Error(`HTTP ${r.status}: ${text}`);
+            throw lastErr;
+          }
+          const data = await r.json();
+          return data;
+        } catch (e) {
+          lastErr = e;
+          // exponential backoff
+          await new Promise((resolve) => setTimeout(resolve, delay * Math.pow(2, i)));
+        }
+      }
+      throw lastErr;
+    };
 
     try {
       const slot = await Slot.findById(booking.slotId);
@@ -107,18 +132,18 @@ export const confirmBooking = async (req, res) => {
         userId: booking.userId,
       };
 
-      const resFetch = await fetch(`${CHARGING_SESSION_URL}/sessions/start`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      if (!resFetch.ok) {
-        // log but do not fail the confirm operation
-        console.error("Failed to start charging session", await resFetch.text());
+      const result = await postWithRetry(`${CHARGING_SESSION_URL}/sessions/start`, payload, 3, 200);
+      // expected result: { success: true, data: { sessionId: '...' } }
+      if (result && result.success && result.data && result.data.sessionId) {
+        booking.chargingSessionId = result.data.sessionId;
+        await booking.save();
+      } else if (result && result.sessionId) {
+        // some services may return sessionId directly
+        booking.chargingSessionId = result.sessionId;
+        await booking.save();
       }
     } catch (err) {
-      console.error("Error calling charging-session-service:", err.message || err);
+      console.error("Failed to create charging session after retries:", err.message || err);
     }
 
     res.status(200).json(booking);
