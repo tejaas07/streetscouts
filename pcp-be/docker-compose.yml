@@ -54,6 +54,7 @@ services:
     environment:
       PORT: 3005
       MONGODB_URI: ${MONGO_URI}
+      CHARGING_SESSION_URL: "http://charging-session-service:3007"
       LOG_LEVEL: info
     ports:
       - "3005:3005"
