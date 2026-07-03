@@ -1,0 +1,110 @@
+context BookingManagement {
+
+    // @Entity
+    // @Table(name = "stations")
+    structure Station {
+        string id,
+        string name,
+        // @Column(name = "power_capacity_kw")
+        double powerCapacityKw,
+        ConnectorType connectorType,
+        StationStatus operationalStatus,
+        boolean isCurrentlyInUse,
+        string ownerId,
+        Location location,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date createdAt,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date updatedAt
+    }
+
+    // @Embeddable
+    structure Location {
+        string address,
+        double latitude,
+        double longitude
+    }
+
+    // @Entity
+    // @Table(name = "slots")
+    structure Slot {
+        string id,
+        string stationId,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date startTime,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date endTime,
+        // @Column(name = "offered_price")
+        double offeredPrice,
+        SlotStatus slotStatus,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date createdAt,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date updatedAt
+    }
+
+    // @Entity
+    // @Table(name = "bookings")
+    structure Booking {
+        string id,
+        string slotId,
+        string userId,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date startTime,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date endTime,
+        // @Column(name = "agreed_price")
+        double agreedPrice,
+        BookingStatus bookingStatus,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date createdAt,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date confirmedAt,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date cancelledAt,
+        string chargingSessionId,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date updatedAt
+    }
+
+    structure BookingRequest {
+        string slotId,
+        string userId,
+        double agreedPrice
+    }
+
+    structure BookingConfirmation {
+        string bookingId,
+        string userId,
+        double agreedPrice,
+        BookingStatus status
+    }
+
+    enum StationStatus {
+        ACTIVE,
+        INACTIVE,
+        MAINTENANCE
+    }
+
+    enum SlotStatus {
+        OPEN,
+        RESERVED,
+        CANCELLED,
+        EXPIRED
+    }
+
+    enum BookingStatus {
+        PENDING_PAYMENT,
+        CONFIRMED,
+        CANCELLED,
+        COMPLETED,
+        EXPIRED
+    }
+
+    enum ConnectorType {
+        TYPE2,
+        CCS,
+        CHADEMO,
+        OTHER
+    }
+}
