@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "dev-local-db": "node src/runLocalDev.js"
+    "dev-local-db": "node src/runLocalDev.js",
+    "seed": "node src/seed.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
