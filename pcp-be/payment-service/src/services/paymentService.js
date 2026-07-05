@@ -1,4 +1,5 @@
 import Payment from "../models/Payment.js";
+import bookingClient from "../clients/bookingClient.js";
 
 export const create = async (paymentData) => {
   const payment = await Payment.create({
@@ -6,6 +7,12 @@ export const create = async (paymentData) => {
     paymentStatus: "SUCCESS",
     transactionId: `TXN-${Date.now()}`,
   });
+
+  // A successful payment confirms its booking (best-effort — a failure here does
+  // not undo the payment, it is surfaced in the logs for reconciliation).
+  if (payment.paymentStatus === "SUCCESS" && payment.bookingId) {
+    await bookingClient.confirmBooking(payment.bookingId.toString());
+  }
 
   return payment;
 };
