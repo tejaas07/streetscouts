@@ -16,13 +16,11 @@ const timeIntervalSchema = new mongoose.Schema(
   { _id: false }
 );
 
-timeIntervalSchema.pre("validate", function enforceIntervalInvariant(next) {
-  try {
-    TimeInterval.create(this.startTime, this.endTime);
-    next();
-  } catch (error) {
-    next(error);
-  }
+// Sync validation hook: TimeInterval.create throws on an invalid interval, which
+// Mongoose surfaces as a validation error. (Callback style is not used because
+// this Mongoose version invokes validate hooks without a `next` argument.)
+timeIntervalSchema.pre("validate", function enforceIntervalInvariant() {
+  TimeInterval.create(this.startTime, this.endTime);
 });
 
 const priceSchema = new mongoose.Schema(
