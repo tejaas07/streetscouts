@@ -6,7 +6,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import app from "../app.js";
 
 // Exercises the inter-service wiring:
-// - Booking Search publishes offer-backed slot projections.
+// - Booking creates a booking directly from an offer (no separate slot needed).
 // - Booking reserves/confirms/releases the authoritative offer.
 // - Booking starts a charging session after confirmation.
 // - Statistics can query bookings by denormalised stationId.
