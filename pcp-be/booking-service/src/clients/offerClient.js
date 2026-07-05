@@ -1,9 +1,7 @@
 // REST client for offer-management-service. Offer Management is the source of
 // truth for availability time windows, price, and reservation state. Booking
-// Search projects AVAILABLE offers into slot-shaped search results.
-//
-// Lifecycle writes must succeed: Booking should not create or confirm a booking
-// when the authoritative offer cannot be reserved or confirmed.
+// drives the offer lifecycle: reserve (hold while payment is pending) ->
+// confirm (BOOKED) on success, or release (back to AVAILABLE) on cancellation.
 
 const REQUEST_TIMEOUT_MS = 3000;
 

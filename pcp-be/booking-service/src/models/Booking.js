@@ -2,15 +2,8 @@ import mongoose from "mongoose";
 
 const bookingSchema = new mongoose.Schema(
   {
-    // API-compatible name for the selected availability. In the current
-    // architecture this is the offer-backed availability id from Offer
-    // Management, not a Booking-owned slot aggregate.
     slotId: { type: mongoose.Schema.Types.ObjectId, required: true },
-    // Denormalised from the offer so statistics can filter/aggregate by station
-    // without a second hop back to Offer Management.
-    stationId: { type: mongoose.Schema.Types.ObjectId, ref: "StationSearchCopy", index: true },
-    // Link to the authoritative offer backing this booking. Booking drives that
-    // offer's reserve -> confirm/release lifecycle over REST.
+    stationId: { type: mongoose.Schema.Types.ObjectId, ref: "Station", index: true },
     offerId: { type: String, default: null },
     userId: { type: String, required: true },
     startTime: { type: Date, required: true },
