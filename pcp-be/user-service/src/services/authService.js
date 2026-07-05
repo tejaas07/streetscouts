@@ -15,6 +15,5 @@ export const login = async (email, password) => {
     throw new Error("Invalid email or password");
   }
 
-  const token = generateToken({ id: user.id, email: user.email });
-  return { token, user };
+  return generateToken({ id: user.id, email: user.email });
 };
