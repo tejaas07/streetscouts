@@ -9,21 +9,33 @@ const decodeJwtPayload = (token) => {
 
   try {
     const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+
     const normalized = payload.padEnd(Math.ceil(payload.length / 4) * 4, "=");
-    const decoded = atob(normalized);
-    return JSON.parse(decoded);
+
+    return JSON.parse(atob(normalized));
   } catch {
     return null;
   }
 };
 
 const normalizeUser = (response, fallbackRole) => {
+  // New API format
+  if (response?.user?.user) {
+    return response.user.user;
+  }
+
+  // Old API format
   if (response?.user && typeof response.user === "object") {
     return response.user;
   }
 
-  const token = response?.token || response?.user;
+  const token =
+    response?.token ||
+    response?.user?.token ||
+    (typeof response?.user === "string" ? response.user : null);
+
   const payload = decodeJwtPayload(token);
+
   if (!payload) return null;
 
   return {
@@ -36,14 +48,12 @@ const normalizeUser = (response, fallbackRole) => {
 export const buildAuthSession = (response, fallbackRole) => {
   const token =
     response?.token ||
-    (typeof response?.user === "string" ? response.user : null) ||
-    null;
-
-  const user = normalizeUser(response, fallbackRole);
+    response?.user?.token ||
+    (typeof response?.user === "string" ? response.user : null);
 
   return {
     token,
-    user,
+    user: normalizeUser(response, fallbackRole),
   };
 };
 
@@ -55,6 +65,7 @@ export const persistAuthSession = (response, fallbackRole) => {
   }
 
   localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+
   if (session.token) {
     localStorage.setItem(LEGACY_TOKEN_KEY, session.token);
   }
@@ -63,25 +74,25 @@ export const persistAuthSession = (response, fallbackRole) => {
 };
 
 export const getStoredAuthSession = () => {
-  if (typeof window === "undefined") {
-    return null;
-  }
+  if (typeof window === "undefined") return null;
 
   try {
     const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+
     if (raw) {
       const parsed = JSON.parse(raw);
+
       if (parsed?.token || parsed?.user) {
         return parsed;
       }
     }
-  } catch {
-  }
+  } catch {}
 
   const legacyToken = localStorage.getItem(LEGACY_TOKEN_KEY);
+
   if (!legacyToken) return null;
 
-  return buildAuthSession({ user: legacyToken });
+  return buildAuthSession({ token: legacyToken });
 };
 
 export const getStoredUserId = () => {
