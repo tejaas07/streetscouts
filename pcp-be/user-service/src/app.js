@@ -12,7 +12,7 @@ app.use(cors());
 
 app.use(express.json());
 
-console.log(`Hello ${process.env.MONGO_URI}`);
+console.log(`${process.env.MONGO_URI}`);
 
 app.use(express.urlencoded({ extended: true }));
 

@@ -1,0 +1,25 @@
+context PaymentManagement {
+
+    structure Payment {
+        string id,
+        string bookingId,
+        string userId,
+        float amount,
+        PaymentStatus status,
+        string paymentReference
+    }
+
+    structure CreatePaymentRequest {
+        string bookingId,
+        string userId,
+        float amount
+    }
+
+    enum PaymentStatus {
+        PENDING,
+        SUCCESSFUL,
+        FAILED,
+        CANCELLED,
+        REFUNDED
+    }
+}

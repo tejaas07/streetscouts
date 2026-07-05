@@ -1,0 +1,23 @@
+import datatypes from "../domain/payment.data" as PaymentDomain
+
+microservice PaymentService {
+
+    interface PaymentInterface {
+
+        // POST /payments
+        createPayment(payment: PaymentDomain.CreatePaymentRequest)
+            : PaymentDomain.Payment,
+
+        // PUT /payments/:id/process
+        processPayment(paymentId: string)
+            : PaymentDomain.Payment,
+
+        // PUT /payments/:id/refund
+        refundPayment(paymentId: string)
+            : PaymentDomain.Payment,
+
+        // GET /payments/:id
+        getPayment(paymentId: string)
+            : PaymentDomain.Payment
+    }
+}

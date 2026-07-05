@@ -22,7 +22,7 @@ export const create = async (userData) => {
 
   const token = generateToken({ id: user.id, email: user.email });
 
-  return { user: token };
+  return { token, user };
 };
 
 export const findAll = async () => {

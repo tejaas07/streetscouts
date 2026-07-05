@@ -1,0 +1,27 @@
+import datatypes from "../domain/user.data" as UserDomain
+
+microservice UserService {
+
+    interface UserInterface {
+
+        // POST /users/register
+        registerUser(user: UserDomain.RegisterRequest)
+            : UserDomain.User,
+
+        // POST /users/login
+        loginUser(credentials: UserDomain.LoginRequest)
+            : UserDomain.User,
+
+        // GET /users/:id
+        getUser(userId: string)
+            : UserDomain.User,
+
+        // PUT /users/:id
+        updateUser(userId: string, user: UserDomain.User)
+            : UserDomain.User,
+
+        // DELETE /users/:id
+        deleteUser(userId: string)
+            : string
+    }
+}
