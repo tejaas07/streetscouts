@@ -59,6 +59,48 @@ services:
       - "3007:3007"
     networks:
       - pcp-net
+  charging-station-service:
+    build:
+      context: ./charging-station-service
+    container_name: charging-station-service
+    restart: unless-stopped
+    environment:
+      PORT: 5002
+      MONGODB_URI: ${MONGO_URI}
+      LOG_LEVEL: info
+    ports:
+      - "5002:5002"
+    networks:
+      - pcp-net
+
+  offer-management-service:
+    build:
+      context: ./offer-management-service
+    container_name: offer-management-service
+    restart: unless-stopped
+    environment:
+      PORT: 5003
+      MONGODB_URI: ${MONGO_URI}
+      LOG_LEVEL: info
+      HOLD_DURATION_MINUTES: 10
+      CHARGING_STATION_SERVICE_URL: "http://charging-station-service:5002"
+    ports:
+      - "5003:5003"
+    networks:
+      - pcp-net
+
+  # charging-session-service:
+  #   build: ./charging-session-service
+  #   container_name: charging-session-service
+  #   restart: unless-stopped
+  #   environment:
+  #     PORT: 3005
+  #     MONGODB_URI: ${SESSION_MONGODB_URI}
+  #     LOG_LEVEL: info
+  #   ports:
+  #     - "3005:3005"
+  #   networks:
+  #     - pcp-net
 
   booking-service:
     build: ./booking-service
