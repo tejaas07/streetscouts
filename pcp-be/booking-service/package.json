@@ -7,6 +7,7 @@
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "dev-local-db": "node src/runLocalDev.js",
+    "seed": "node src/seed.js",
     "test": "mocha --recursive src/tests/**/*.test.js --timeout 10000",
     "e2e-local": "node src/tests/e2eLocal.js",
     "lint": "eslint ."

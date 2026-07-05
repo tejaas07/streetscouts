@@ -3,6 +3,9 @@ import mongoose from "mongoose";
 const slotSchema = new mongoose.Schema(
   {
     stationId: { type: mongoose.Schema.Types.ObjectId, ref: "Station", required: true },
+    // Optional link to an offer-management offer. When a slot is booked, the
+    // booking reserves/confirms/releases this offer over REST.
+    offerId: { type: String, default: null },
     startTime: { type: Date, required: true },
     endTime: { type: Date, required: true },
     offeredPrice: { type: Number, required: true, min: 0 },

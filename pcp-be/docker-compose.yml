@@ -102,6 +102,7 @@ services:
       PORT: 3005
       MONGO_URI: ${BOOKING_MONGODB_URI}
       CHARGING_SESSION_URL: "http://charging-session-service:3007"
+      OFFER_SERVICE_URL: "http://offer-management-service:5003"
       LOG_LEVEL: info
     ports:
       - "3005:3005"
