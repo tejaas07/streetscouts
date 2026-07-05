@@ -1,6 +1,7 @@
 import Payment from "../models/Payment.js";
 import bookingClient from "../clients/bookingClient.js";
 
+
 export const create = async (paymentData) => {
   const bookingStatus = await bookingClient.getBookingStatus(
     paymentData.bookingId.toString(),
