@@ -9,26 +9,36 @@ const decodeJwtPayload = (token) => {
 
   try {
     const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+<<<<<<< HEAD
 
     const normalized = payload.padEnd(Math.ceil(payload.length / 4) * 4, "=");
 
     return JSON.parse(atob(normalized));
+=======
+    const normalized = payload.padEnd(Math.ceil(payload.length / 4) * 4, "=");
+    const decoded = atob(normalized);
+    return JSON.parse(decoded);
+>>>>>>> 88d7dcb (End to End test booking Flows)
   } catch {
     return null;
   }
 };
 
 const normalizeUser = (response, fallbackRole) => {
+<<<<<<< HEAD
   // New API format
   if (response?.user?.user) {
     return response.user.user;
   }
 
   // Old API format
+=======
+>>>>>>> 88d7dcb (End to End test booking Flows)
   if (response?.user && typeof response.user === "object") {
     return response.user;
   }
 
+<<<<<<< HEAD
   const token =
     response?.token ||
     response?.user?.token ||
@@ -36,6 +46,10 @@ const normalizeUser = (response, fallbackRole) => {
 
   const payload = decodeJwtPayload(token);
 
+=======
+  const token = response?.token || response?.user;
+  const payload = decodeJwtPayload(token);
+>>>>>>> 88d7dcb (End to End test booking Flows)
   if (!payload) return null;
 
   return {
@@ -48,12 +62,23 @@ const normalizeUser = (response, fallbackRole) => {
 export const buildAuthSession = (response, fallbackRole) => {
   const token =
     response?.token ||
+<<<<<<< HEAD
     response?.user?.token ||
     (typeof response?.user === "string" ? response.user : null);
 
   return {
     token,
     user: normalizeUser(response, fallbackRole),
+=======
+    (typeof response?.user === "string" ? response.user : null) ||
+    null;
+
+  const user = normalizeUser(response, fallbackRole);
+
+  return {
+    token,
+    user,
+>>>>>>> 88d7dcb (End to End test booking Flows)
   };
 };
 
@@ -65,7 +90,10 @@ export const persistAuthSession = (response, fallbackRole) => {
   }
 
   localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+<<<<<<< HEAD
 
+=======
+>>>>>>> 88d7dcb (End to End test booking Flows)
   if (session.token) {
     localStorage.setItem(LEGACY_TOKEN_KEY, session.token);
   }
@@ -74,6 +102,7 @@ export const persistAuthSession = (response, fallbackRole) => {
 };
 
 export const getStoredAuthSession = () => {
+<<<<<<< HEAD
   if (typeof window === "undefined") return null;
 
   try {
@@ -82,10 +111,21 @@ export const getStoredAuthSession = () => {
     if (raw) {
       const parsed = JSON.parse(raw);
 
+=======
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+>>>>>>> 88d7dcb (End to End test booking Flows)
       if (parsed?.token || parsed?.user) {
         return parsed;
       }
     }
+<<<<<<< HEAD
   } catch {}
 
   const legacyToken = localStorage.getItem(LEGACY_TOKEN_KEY);
@@ -93,6 +133,15 @@ export const getStoredAuthSession = () => {
   if (!legacyToken) return null;
 
   return buildAuthSession({ token: legacyToken });
+=======
+  } catch {
+  }
+
+  const legacyToken = localStorage.getItem(LEGACY_TOKEN_KEY);
+  if (!legacyToken) return null;
+
+  return buildAuthSession({ user: legacyToken });
+>>>>>>> 88d7dcb (End to End test booking Flows)
 };
 
 export const getStoredUserId = () => {
