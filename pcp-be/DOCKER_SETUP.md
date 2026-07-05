@@ -26,7 +26,9 @@ docker compose up -d --build
 **Files:**
 - `docker-compose.yml` — Base production configuration (no mongo service)
 - `docker-compose.local.yml` — Local development override (adds mongo service)
-- `.env` — Environment variables (MONGO_URI, SESSION_MONGODB_URI)
+- `.env` — One connection string per database. `SESSION_MONGODB_URI` (shared by
+  user-, payment- and charging-session-service), `BOOKING_MONGODB_URI`,
+  `STATION_MONGODB_URI`, `OFFER_MONGODB_URI`. See `.env.example`.
 
 **Local Development Flow:**
 ```
@@ -36,7 +38,7 @@ Docker merges both compose files
         ↓
 Services + mongo container start
         ↓
-.env values: MONGO_URI=mongodb://mongo:27017/...
+.env values: *_MONGODB_URI=mongodb://mongo:27017/<db>
         ↓
 Services connect to local mongo
 ```
@@ -49,7 +51,7 @@ Only docker-compose.yml loaded (no mongo service)
         ↓
 Services start
         ↓
-.env values: MONGO_URI=mongodb+srv://user:password@...
+.env values: *_MONGODB_URI=mongodb+srv://user:password@.../<db>
         ↓
 Services connect to MongoDB Atlas
 ```
@@ -61,10 +63,12 @@ Services connect to MongoDB Atlas
 2. Run: `docker compose -f docker-compose.yml -f docker-compose.local.yml up -d`
 
 ### For Production (MongoDB Atlas)
-1. Update `.env`:
+1. Update `.env` (one line per database):
    ```env
-   MONGO_URI=mongodb+srv://username:password@cluster.mongodb.net/charging_db?retryWrites=true&w=majority
    SESSION_MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/session_db?retryWrites=true&w=majority
+   BOOKING_MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/booking_db?retryWrites=true&w=majority
+   STATION_MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/charging_station_db?retryWrites=true&w=majority
+   OFFER_MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/offer_db?retryWrites=true&w=majority
    ```
 2. Run: `docker compose up -d`
 
