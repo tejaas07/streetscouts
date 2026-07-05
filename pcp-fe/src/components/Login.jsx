@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { loginUser } from "@/services/authService";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export function LoginForm({ className, ...props }) {
   const {
@@ -47,11 +48,12 @@ export function LoginForm({ className, ...props }) {
 
       console.log(data.user);
 
-      localStorage.setItem("token", data.user);
+      localStorage.setItem("token", data.user.token);
+      localStorage.setItem("user", JSON.stringify(data.user.user));
 
-      console.log(data);
+      console.log(data.user.user);
 
-      router.push("/payment");
+      router.push("/dashboard");
     } catch (error) {
       console.error(error);
 
@@ -153,10 +155,10 @@ export function LoginForm({ className, ...props }) {
                 </Button>
 
                 <FieldDescription className="mt-4 text-center">
-                  Don't have an account?{" "}
-                  <a href="#" className="underline">
+                  Don`t have an account?{" "}
+                  <Link href="/" className="underline">
                     Sign up
-                  </a>
+                  </Link>
                 </FieldDescription>
               </Field>
             </FieldGroup>

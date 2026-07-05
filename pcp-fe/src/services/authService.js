@@ -3,8 +3,6 @@ import { paymentApi, userApi } from "@/lib/api/client";
 export const loginUser = async (credentials) => {
   const { data } = await userApi.post("/auth/login", credentials);
 
-  console.log(data);
-
   return data;
 };
 
