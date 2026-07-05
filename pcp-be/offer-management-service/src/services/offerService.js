@@ -95,10 +95,13 @@ export const confirmOffer = async (id, { bookingId }) => {
     return current;
   }
 
+  // No heldUntil check: the hold window only governs whether *another* booking
+  // may reclaim the offer. As long as it is still HELD by this booking (nobody
+  // reclaimed it), the owning booking may confirm even past the window.
   const updated = await offerRepository.atomicTransition({
     id,
     fromStatuses: ["HELD"],
-    extraMatch: { heldByBookingId: bookingId, heldUntil: { $gte: new Date() } },
+    extraMatch: { heldByBookingId: bookingId },
     set: { status: "BOOKED", confirmedBookingId: bookingId },
     unset: { heldByBookingId: "", heldUntil: "" },
   });
@@ -106,7 +109,7 @@ export const confirmOffer = async (id, { bookingId }) => {
   if (!updated) {
     throw new ApiError(
       409,
-      "Offer cannot be confirmed - hold missing, expired, or owned by another booking",
+      "Offer cannot be confirmed - hold missing or owned by another booking",
       { currentStatus: current.status }
     );
   }
