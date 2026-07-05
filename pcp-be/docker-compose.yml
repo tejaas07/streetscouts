@@ -1,18 +1,25 @@
 # Docker Compose for Park & Charge Platform (PRODUCTION)
 #
-# This is the production configuration. It expects MongoDB to be provisioned externally
-# (e.g., MongoDB Atlas). Set MONGO_URI and SESSION_MONGODB_URI in .env.
+# MongoDB is provisioned externally (MongoDB Atlas). Connection strings live in
+# .env — one variable per database (see .env.example). Each service is wired to
+# the database it actually uses; several services share session_db:
 #
-# For LOCAL DEVELOPMENT with a local MongoDB container:
+#   Service                     Port  Env var (code)  Database
+#   --------------------------  ----  --------------  -------------------
+#   user-service                3001  MONGO_URI       session_db
+#   payment-service             3002  MONGO_URI       session_db
+#   charging-station-service    5002  MONGODB_URI     charging_station_db
+#   offer-management-service    5003  MONGODB_URI     offer_db
+#   charging-session-service    3007  MONGODB_URI     session_db
+#   booking-service             3005  MONGO_URI       booking_db
+#   statistics-service          3006  —  (no DB, calls booking-service)
+#
+# IMPORTANT: user-service, payment-service and booking-service read MONGO_URI;
+# the others read MONGODB_URI. The names below match each service's own code —
+# do not "normalise" them or the service will start with no connection string.
+#
+# Local development with a throwaway MongoDB container:
 #   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
-#
-# Services:
-#   - booking-service       (3005) → MongoDB (via MONGO_URI env var)
-#   - charging-session-service (3007) → MongoDB (via SESSION_MONGODB_URI env var)
-#   - statistics-service    (3006) → calls booking-service
-#   - user-service          (3001) → MongoDB
-#   - payment-service       (3002) → MongoDB
-#   All services join pcp-net bridge network for inter-service communication.
 
 
 services:
@@ -21,10 +28,9 @@ services:
       context: ./user-service
     container_name: user-service
     restart: unless-stopped
-    env_file: .env
     environment:
       PORT: 3001
-      MONGODB_URI: ${MONGO_URI}
+      MONGO_URI: ${SESSION_MONGODB_URI}
       LOG_LEVEL: info
     ports:
       - "3001:3001"
@@ -36,29 +42,15 @@ services:
       context: ./payment-service
     container_name: payment-service
     restart: unless-stopped
-    env_file: .env
     environment:
       PORT: 3002
-      MONGODB_URI: ${MONGO_URI}
+      MONGO_URI: ${SESSION_MONGODB_URI}
       LOG_LEVEL: info
     ports:
       - "3002:3002"
     networks:
       - pcp-net
 
-  charging-session-service:
-    build: ./charging-session-service
-    container_name: charging-session-service
-    restart: unless-stopped
-    env_file: .env
-    environment:
-      PORT: 3007
-      MONGODB_URI: ${SESSION_MONGODB_URI}
-      LOG_LEVEL: info
-    ports:
-      - "3007:3007"
-    networks:
-      - pcp-net
   charging-station-service:
     build:
       context: ./charging-station-service
@@ -66,7 +58,7 @@ services:
     restart: unless-stopped
     environment:
       PORT: 5002
-      MONGODB_URI: ${MONGO_URI}
+      MONGODB_URI: ${STATION_MONGODB_URI}
       LOG_LEVEL: info
     ports:
       - "5002:5002"
@@ -80,7 +72,7 @@ services:
     restart: unless-stopped
     environment:
       PORT: 5003
-      MONGODB_URI: ${MONGO_URI}
+      MONGODB_URI: ${OFFER_MONGODB_URI}
       LOG_LEVEL: info
       HOLD_DURATION_MINUTES: 10
       CHARGING_STATION_SERVICE_URL: "http://charging-station-service:5002"
@@ -89,27 +81,26 @@ services:
     networks:
       - pcp-net
 
-  # charging-session-service:
-  #   build: ./charging-session-service
-  #   container_name: charging-session-service
-  #   restart: unless-stopped
-  #   environment:
-  #     PORT: 3005
-  #     MONGODB_URI: ${SESSION_MONGODB_URI}
-  #     LOG_LEVEL: info
-  #   ports:
-  #     - "3005:3005"
-  #   networks:
-  #     - pcp-net
+  charging-session-service:
+    build: ./charging-session-service
+    container_name: charging-session-service
+    restart: unless-stopped
+    environment:
+      PORT: 3007
+      MONGODB_URI: ${SESSION_MONGODB_URI}
+      LOG_LEVEL: info
+    ports:
+      - "3007:3007"
+    networks:
+      - pcp-net
 
   booking-service:
     build: ./booking-service
     container_name: booking-service
     restart: unless-stopped
-    env_file: .env
     environment:
       PORT: 3005
-      MONGODB_URI: ${MONGO_URI}
+      MONGO_URI: ${BOOKING_MONGODB_URI}
       CHARGING_SESSION_URL: "http://charging-session-service:3007"
       LOG_LEVEL: info
     ports:
@@ -133,5 +124,3 @@ services:
 networks:
   pcp-net:
     driver: bridge
-    # If booking-service defines its own compose, mark this network `external: true`
-    # in both files (or use a single shared compose) so the services can reach each other.
