@@ -1,0 +1,29 @@
+context UserManagement {
+
+    structure User {
+        string id,
+        string firstName,
+        string lastName,
+        string email,
+        string password,
+        UserRole role
+    }
+
+    structure LoginRequest {
+        string email,
+        string password
+    }
+
+    structure RegisterRequest {
+        string firstName,
+        string lastName,
+        string email,
+        string password,
+        UserRole role
+    }
+
+    enum UserRole {
+        DRIVER,
+        STATION_OWNER
+    }
+}

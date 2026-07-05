@@ -98,7 +98,9 @@ export const confirmBooking = async (req, res) => {
 
     // Notify charging-session-service to start the session
     // Include retries with exponential backoff in case the service is slow to respond
-    const CHARGING_SESSION_URL = process.env.CHARGING_SESSION_URL || "http://charging-session-service:3007";
+    const CHARGING_SESSION_URL =
+      process.env.CHARGING_SESSION_URL ||
+      "http://charging-session-service:3007";
 
     const postWithRetry = async (url, body, attempts = 3, delay = 300) => {
       let lastErr;
@@ -119,7 +121,9 @@ export const confirmBooking = async (req, res) => {
         } catch (e) {
           lastErr = e;
           // Back off and retry: 300ms, 600ms, 1200ms
-          await new Promise((resolve) => setTimeout(resolve, delay * Math.pow(2, i)));
+          await new Promise((resolve) =>
+            setTimeout(resolve, delay * Math.pow(2, i)),
+          );
         }
       }
       throw lastErr;
@@ -133,7 +137,12 @@ export const confirmBooking = async (req, res) => {
         userId: booking.userId,
       };
 
-      const result = await postWithRetry(`${CHARGING_SESSION_URL}/sessions/start`, payload, 3, 200);
+      const result = await postWithRetry(
+        `${CHARGING_SESSION_URL}/sessions/start`,
+        payload,
+        3,
+        200,
+      );
       // Service returns { success: true, data: { sessionId: '...' } }
       if (result && result.success && result.data && result.data.sessionId) {
         booking.chargingSessionId = result.data.sessionId;
