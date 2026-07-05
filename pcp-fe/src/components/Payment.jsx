@@ -36,7 +36,7 @@ const PaymentTable = () => {
       <Card>
         <CardHeader>
           <CardTitle>Payments</CardTitle>
-          <CardDescription>View User's Payment History</CardDescription>
+          <CardDescription>View User&apos;s Payment History</CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-3 text-sm">
