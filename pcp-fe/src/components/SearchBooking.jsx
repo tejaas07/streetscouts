@@ -3,18 +3,26 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { BookingMap } from "@/components/BookingMap";
+import { getStoredAuthSession, getStoredUserId } from "@/lib/authSession";
 
-const API_BASE = process.env.NEXT_PUBLIC_BOOKING_SERVICE_URL || "http://localhost:3005/api";
+const API_BASE =
+  process.env.NEXT_PUBLIC_BOOKING_SERVICE_URL || "http://localhost:3005/api";
 
-const buildStaticMapUrl = (latitude, longitude, zoom = 13, width = 660, height = 260) => {
-  const lat = Number(latitude);
-  const lng = Number(longitude);
-  return `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lng}&zoom=${zoom}&size=${width}x${height}&markers=${lat},${lng},red`;
-};
+const apiUrl = (path) => `${API_BASE.replace(/\/$/, "")}${path}`;
+const toArray = (value) => (Array.isArray(value) ? value : value ? [value] : []);
 
 export function SearchBooking() {
+  const initialSession = getStoredAuthSession();
+  const initialUserId = getStoredUserId();
+
   const [form, setForm] = useState({
     from: "",
     to: "",
@@ -22,18 +30,44 @@ export function SearchBooking() {
     latitude: "52.5200",
     longitude: "13.4050",
     radiusKm: "10",
-    userId: "",
+    userId: initialUserId,
   });
   const [results, setResults] = useState([]);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const [searchMapUrl, setSearchMapUrl] = useState("");
   const [featuredSlots, setFeaturedSlots] = useState([]);
   const [featuredLoading, setFeaturedLoading] = useState(true);
+  const [selectedStation, setSelectedStation] = useState(null);
+  const [selectedSlot, setSelectedSlot] = useState(null);
+  const [bookings, setBookings] = useState([]);
+  const [bookingsLoading, setBookingsLoading] = useState(false);
+  const [session] = useState(initialSession);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
+  };
+
+  const loadBookings = async (userId) => {
+    if (!userId) {
+      setBookings([]);
+      return;
+    }
+
+    setBookingsLoading(true);
+    try {
+      const response = await fetch(
+        apiUrl(`/bookings?userId=${encodeURIComponent(userId)}`)
+      );
+      const data = await response.json();
+      if (response.ok) {
+        setBookings(toArray(data));
+      }
+    } catch (error) {
+      console.warn("Failed to load bookings", error);
+    } finally {
+      setBookingsLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -45,10 +79,17 @@ export function SearchBooking() {
         params.set("longitude", form.longitude);
         params.set("radiusKm", form.radiusKm);
 
-        const res = await fetch(`${API_BASE}/api/stations/featured?${params.toString()}`);
-        const data = await res.json();
-        if (res.ok) {
-          setFeaturedSlots(data);
+        const response = await fetch(
+          apiUrl(`/stations/featured?${params.toString()}`)
+        );
+        const data = await response.json();
+        if (response.ok) {
+          const items = toArray(data);
+          setFeaturedSlots(items);
+          if (!selectedStation && items[0]?.station) {
+            setSelectedStation(items[0].station);
+            setSelectedSlot(items[0].slot);
+          }
         }
       } catch (error) {
         console.warn("Failed to load featured slots", error);
@@ -58,7 +99,7 @@ export function SearchBooking() {
     };
 
     loadFeatured();
-  }, []);
+  }, [form.latitude, form.longitude, form.radiusKm, selectedStation]);
 
   const searchAvailability = async (event) => {
     event.preventDefault();
@@ -74,16 +115,19 @@ export function SearchBooking() {
       searchParams.set("longitude", form.longitude);
       searchParams.set("radiusKm", form.radiusKm);
 
-      const response = await fetch(`${API_BASE}/api/stations/search?${searchParams.toString()}`);
+      const response = await fetch(
+        apiUrl(`/stations/search?${searchParams.toString()}`)
+      );
       const data = await response.json();
 
       if (!response.ok) {
         setMessage(data.message || "Search failed");
         setResults([]);
-        setSearchMapUrl("");
       } else {
-        setResults(data);
-        setSearchMapUrl(buildStaticMapUrl(form.latitude, form.longitude, 12, 760, 260));
+        const items = toArray(data);
+        setResults(items);
+        setSelectedStation(items[0]?.station ?? null);
+        setSelectedSlot(items[0]?.slot ?? null);
       }
     } catch (error) {
       setMessage(error.message);
@@ -102,7 +146,7 @@ export function SearchBooking() {
     }
 
     try {
-      const response = await fetch(`${API_BASE}/api/bookings`, {
+      const response = await fetch(apiUrl("/bookings"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slotId, userId: form.userId }),
@@ -112,8 +156,30 @@ export function SearchBooking() {
         setMessage(data.message || "Booking failed");
       } else {
         setMessage(`Booking successful: ${data._id} (${data.bookingStatus})`);
-        setResults((current) => current.filter((item) => item.slot._id !== slotId));
-        setFeaturedSlots((current) => current.filter((item) => item.slot._id !== slotId));
+        setResults((current) =>
+          current.filter((item) => item.slot._id !== slotId)
+        );
+        setFeaturedSlots((current) =>
+          current.filter((item) => item.slot._id !== slotId)
+        );
+        await loadBookings(form.userId);
+      }
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
+
+  const cancelBooking = async (bookingId) => {
+    try {
+      const response = await fetch(apiUrl(`/bookings/${bookingId}/cancel`), {
+        method: "PUT",
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setMessage(data.message || "Cancellation failed");
+      } else {
+        setMessage(`Booking cancelled: ${data._id}`);
+        await loadBookings(form.userId);
       }
     } catch (error) {
       setMessage(error.message);
@@ -121,59 +187,127 @@ export function SearchBooking() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-6 py-10">
+    <div className="mx-auto w-full max-w-5xl px-6 py-10">
       <div className="mb-8 flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold">Search and Book Charging Stations</h1>
+          <h1 className="text-3xl font-semibold">
+            Search and Book Charging Stations
+          </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Search available stations, filter by connector type and radius, then reserve an availability slot.
+            Search available stations, explore them on the map, then reserve an
+            availability slot.
           </p>
+          {session?.user?.email ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Signed in as {session.user.email}
+            </p>
+          ) : null}
         </div>
         <Link href="/" className="text-sm text-primary hover:underline">
           Back to signup
         </Link>
       </div>
 
-      <form onSubmit={searchAvailability} className="grid gap-6 rounded-3xl border border-border bg-background p-6 shadow-sm">
+      <form
+        onSubmit={searchAvailability}
+        className="grid gap-6 rounded-3xl border border-border bg-background p-6 shadow-sm"
+      >
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor="userId">User ID</FieldLabel>
-            <Input id="userId" name="userId" type="text" value={form.userId} onChange={handleChange} placeholder="Enter your user ID" required />
-            <FieldDescription>Use an existing user ID to create a booking.</FieldDescription>
+            <Input
+              id="userId"
+              name="userId"
+              type="text"
+              value={form.userId}
+              onChange={handleChange}
+              placeholder="Enter your user ID"
+              required
+            />
+            <FieldDescription>
+              If you signed in, your user ID is prefilled automatically.
+            </FieldDescription>
           </Field>
           <Field>
             <FieldLabel htmlFor="from">From</FieldLabel>
-            <Input id="from" name="from" type="datetime-local" value={form.from} onChange={handleChange} required />
+            <Input
+              id="from"
+              name="from"
+              type="datetime-local"
+              value={form.from}
+              onChange={handleChange}
+              required
+            />
           </Field>
           <Field>
             <FieldLabel htmlFor="to">To</FieldLabel>
-            <Input id="to" name="to" type="datetime-local" value={form.to} onChange={handleChange} required />
+            <Input
+              id="to"
+              name="to"
+              type="datetime-local"
+              value={form.to}
+              onChange={handleChange}
+              required
+            />
           </Field>
           <Field>
             <FieldLabel htmlFor="connectorType">Connector Type</FieldLabel>
-            <select id="connectorType" name="connectorType" value={form.connectorType} onChange={handleChange} className="h-8 w-full rounded-lg border border-input bg-transparent px-2 text-base outline-none">
+            <select
+              id="connectorType"
+              name="connectorType"
+              value={form.connectorType}
+              onChange={handleChange}
+              className="h-8 w-full rounded-lg border border-input bg-transparent px-2 text-base outline-none"
+            >
               <option value="TYPE2">TYPE2</option>
               <option value="CCS">CCS</option>
-              <option value="CHADEMO">CHAdeMO</option>
+              <option value="CHADEMO">CHADEMO</option>
               <option value="OTHER">OTHER</option>
             </select>
           </Field>
           <Field>
             <FieldLabel htmlFor="latitude">Latitude</FieldLabel>
-            <Input id="latitude" name="latitude" type="number" step="0.000001" value={form.latitude} onChange={handleChange} required />
+            <Input
+              id="latitude"
+              name="latitude"
+              type="number"
+              step="0.000001"
+              value={form.latitude}
+              onChange={handleChange}
+              required
+            />
           </Field>
           <Field>
             <FieldLabel htmlFor="longitude">Longitude</FieldLabel>
-            <Input id="longitude" name="longitude" type="number" step="0.000001" value={form.longitude} onChange={handleChange} required />
+            <Input
+              id="longitude"
+              name="longitude"
+              type="number"
+              step="0.000001"
+              value={form.longitude}
+              onChange={handleChange}
+              required
+            />
           </Field>
           <Field>
             <FieldLabel htmlFor="radiusKm">Search radius (km)</FieldLabel>
-            <Input id="radiusKm" name="radiusKm" type="number" step="1" min="1" value={form.radiusKm} onChange={handleChange} required />
+            <Input
+              id="radiusKm"
+              name="radiusKm"
+              type="number"
+              step="1"
+              min="1"
+              value={form.radiusKm}
+              onChange={handleChange}
+              required
+            />
           </Field>
         </FieldGroup>
 
         <div className="flex justify-end">
-          <Button type="submit" variant="default">{loading ? "Searching…" : "Search Availability"}</Button>
+          <Button type="submit" variant="default">
+            {loading ? "Searching..." : "Search Availability"}
+          </Button>
         </div>
       </form>
 
@@ -183,12 +317,29 @@ export function SearchBooking() {
         </div>
       ) : null}
 
+      <div className="mt-6">
+        <BookingMap
+          title={selectedStation ? selectedStation.name : "Search area"}
+          subtitle={
+            selectedStation
+              ? `${selectedStation.location.address} • ${selectedStation.connectorType}`
+              : `Showing available stations within ${form.radiusKm} km of ${form.latitude}, ${form.longitude}`
+          }
+          centerLatitude={Number(form.latitude)}
+          centerLongitude={Number(form.longitude)}
+          radiusKm={Number(form.radiusKm)}
+          markerLatitude={selectedStation?.location?.latitude}
+          markerLongitude={selectedStation?.location?.longitude}
+        />
+      </div>
+
       <div className="mt-6 rounded-3xl border border-border bg-background p-6 shadow-sm">
         <div className="mb-4 flex items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-semibold">Nearby slots</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              6 nearby charging slots are shown by default. Click a slot to book it instantly.
+              Nearby charging slots are shown by default. Click one to focus it
+              on the map and book it.
             </p>
           </div>
         </div>
@@ -203,22 +354,33 @@ export function SearchBooking() {
               <button
                 key={slot._id}
                 type="button"
-                onClick={() => createBooking(slot._id)}
+                onClick={() => {
+                  setSelectedStation(station);
+                  setSelectedSlot(slot);
+                  createBooking(slot._id);
+                }}
                 className="group rounded-3xl border border-border bg-slate-50 p-3 text-left transition hover:border-primary hover:bg-primary/10"
               >
                 <div className="flex items-center gap-3">
                   <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-white shadow-sm">
-                    ⚡
+                    EV
                   </span>
                   <div>
-                    <p className="text-sm font-semibold text-foreground">{station.name}</p>
-                    <p className="text-xs text-muted-foreground">{station.location.address}</p>
+                    <p className="text-sm font-semibold text-foreground">
+                      {station.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {station.location.address}
+                    </p>
                   </div>
                 </div>
                 <div className="mt-3 grid gap-2 text-xs text-muted-foreground">
                   <p>Connector: {station.connectorType}</p>
-                  <p>{new Date(slot.startTime).toLocaleTimeString()} - {new Date(slot.endTime).toLocaleTimeString()}</p>
-                  <p>€{slot.offeredPrice.toFixed(2)}</p>
+                  <p>
+                    {new Date(slot.startTime).toLocaleTimeString()} -{" "}
+                    {new Date(slot.endTime).toLocaleTimeString()}
+                  </p>
+                  <p>EUR {slot.offeredPrice.toFixed(2)}</p>
                 </div>
                 <div className="mt-4 text-sm font-semibold text-primary group-hover:text-primary/90">
                   Book now
@@ -233,35 +395,34 @@ export function SearchBooking() {
         )}
       </div>
 
-      {searchMapUrl ? (
-        <div className="mt-6 overflow-hidden rounded-3xl border border-border bg-background shadow-sm">
-          <div className="px-6 py-4">
-            <h2 className="text-xl font-semibold">Search area</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Showing available stations within {form.radiusKm} km of {form.latitude}, {form.longitude}
-            </p>
-          </div>
-          <div className="relative h-[260px] w-full overflow-hidden rounded-b-3xl border-t border-border bg-slate-100">
-            <img
-              src={searchMapUrl}
-              alt="Search area map"
-              className="h-full w-full object-cover"
-              loading="lazy"
-            />
-          </div>
-        </div>
-      ) : null}
-
       <div className="mt-8 grid gap-6">
         {results.length > 0 ? (
           results.map(({ station, slot }) => (
-            <div key={slot._id} className="rounded-3xl border border-border bg-background p-6 shadow-sm">
+            <div
+              key={slot._id}
+              className="rounded-3xl border border-border bg-background p-6 shadow-sm"
+            >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-semibold">{station.name}</h2>
-                  <p className="text-sm text-muted-foreground">{station.location.address}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {station.location.address}
+                  </p>
                 </div>
-                <Button onClick={() => createBooking(slot._id)}>Book Slot</Button>
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSelectedStation(station);
+                      setSelectedSlot(slot);
+                    }}
+                  >
+                    View on Map
+                  </Button>
+                  <Button onClick={() => createBooking(slot._id)}>
+                    Book Slot
+                  </Button>
+                </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-2xl bg-muted p-4">
@@ -274,30 +435,119 @@ export function SearchBooking() {
                 </div>
                 <div className="rounded-2xl bg-muted p-4">
                   <p className="text-sm text-muted-foreground">Slot Price</p>
-                  <p>€{slot.offeredPrice.toFixed(2)}</p>
+                  <p>EUR {slot.offeredPrice.toFixed(2)}</p>
                 </div>
                 <div className="rounded-2xl bg-muted p-4">
                   <p className="text-sm text-muted-foreground">Available</p>
-                  <p>{new Date(slot.startTime).toLocaleString()} → {new Date(slot.endTime).toLocaleString()}</p>
+                  <p>
+                    {new Date(slot.startTime).toLocaleString()} to{" "}
+                    {new Date(slot.endTime).toLocaleString()}
+                  </p>
                 </div>
               </div>
               <div className="mt-6 rounded-3xl border border-border bg-slate-50 p-4 text-sm text-muted-foreground">
-                <div className="mb-4">
-                  <p className="text-sm text-muted-foreground">Map coordinates:</p>
-                  <p>{station.location.latitude.toFixed(6)}, {station.location.longitude.toFixed(6)}</p>
-                </div>
-                <img
-                  src={buildStaticMapUrl(station.location.latitude, station.location.longitude, 15, 320, 180)}
-                  alt={`${station.name} location map`}
-                  className="w-full rounded-2xl border border-border bg-white object-cover"
-                  loading="lazy"
-                />
+                <p className="text-sm text-muted-foreground">Map coordinates:</p>
+                <p>
+                  {station.location.latitude.toFixed(6)},{" "}
+                  {station.location.longitude.toFixed(6)}
+                </p>
+                {selectedSlot?._id === slot._id ? (
+                  <p className="mt-3 font-medium text-foreground">
+                    Highlighted on the map above.
+                  </p>
+                ) : null}
               </div>
             </div>
           ))
         ) : (
           <div className="mt-4 rounded-3xl border border-dashed border-border bg-background p-6 text-center text-sm text-muted-foreground">
             No search results yet.
+          </div>
+        )}
+      </div>
+
+      <div className="mt-8 rounded-3xl border border-border bg-background p-6 shadow-sm">
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-semibold">My bookings</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Review the bookings created through the booking service and cancel
+              pending or confirmed ones if needed.
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Use refresh to load the latest booking state for the current user.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => loadBookings(form.userId)}
+            disabled={!form.userId || bookingsLoading}
+          >
+            {bookingsLoading ? "Refreshing..." : "Refresh"}
+          </Button>
+        </div>
+
+        {!form.userId ? (
+          <div className="rounded-3xl border border-dashed border-border bg-muted p-6 text-sm text-muted-foreground">
+            Enter or sign in with a user ID to load your bookings.
+          </div>
+        ) : bookings.length > 0 ? (
+          <div className="grid gap-4">
+            {bookings.map((booking) => (
+              <div
+                key={booking._id}
+                className="rounded-2xl border border-border bg-slate-50 p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="grid gap-2 text-sm text-muted-foreground">
+                    <p>
+                      <span className="font-medium text-foreground">
+                        Booking:
+                      </span>{" "}
+                      {booking._id}
+                    </p>
+                    <p>
+                      <span className="font-medium text-foreground">
+                        Status:
+                      </span>{" "}
+                      {booking.bookingStatus}
+                    </p>
+                    <p>
+                      <span className="font-medium text-foreground">Slot:</span>{" "}
+                      {new Date(booking.startTime).toLocaleString()} to{" "}
+                      {new Date(booking.endTime).toLocaleString()}
+                    </p>
+                    <p>
+                      <span className="font-medium text-foreground">
+                        Price:
+                      </span>{" "}
+                      EUR {Number(booking.agreedPrice).toFixed(2)}
+                    </p>
+                    {booking.chargingSessionId ? (
+                      <p>
+                        <span className="font-medium text-foreground">
+                          Charging session:
+                        </span>{" "}
+                        {booking.chargingSessionId}
+                      </p>
+                    ) : null}
+                  </div>
+                  {booking.bookingStatus === "PENDING_PAYMENT" ||
+                  booking.bookingStatus === "CONFIRMED" ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => cancelBooking(booking._id)}
+                    >
+                      Cancel Booking
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-dashed border-border bg-muted p-6 text-sm text-muted-foreground">
+            No bookings found for this user yet.
           </div>
         )}
       </div>

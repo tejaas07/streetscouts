@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
@@ -23,6 +24,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { persistAuthSession } from "@/lib/authSession";
 
 export function SignupForm(props) {
   const router = useRouter();
@@ -48,13 +50,9 @@ export function SignupForm(props) {
     try {
       const data = await registerUser(values);
 
-      localStorage.setItem("token", data.user);
-
-      console.log(data);
-
+      persistAuthSession(data, values.role);
       alert("Account created successfully!");
-
-      router.push("/payment");
+      router.push("/search-booking");
     } catch (error) {
       alert(error.response?.data?.message || "Registration failed");
     }
@@ -118,7 +116,7 @@ export function SignupForm(props) {
               />
 
               <FieldDescription>
-                Well use this email to contact you.
+                We&apos;ll use this email to contact you.
               </FieldDescription>
 
               {errors.email && (
@@ -169,9 +167,9 @@ export function SignupForm(props) {
 
               <FieldDescription className="mt-4 text-center">
                 Already have an account?{" "}
-                <a href="/login" className="underline">
+                <Link href="/login" className="underline">
                   Sign In
-                </a>
+                </Link>
               </FieldDescription>
             </Field>
           </FieldGroup>
