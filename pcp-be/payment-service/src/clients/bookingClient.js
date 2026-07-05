@@ -18,7 +18,9 @@ export const confirmBooking = async (bookingId) => {
       signal: controller.signal,
     });
     if (!res.ok) {
-      console.error(`booking confirm returned ${res.status} for booking ${bookingId}`);
+      console.error(
+        `booking confirm returned ${res.status} for booking ${bookingId}`,
+      );
       return false;
     }
     return true;
@@ -30,4 +32,34 @@ export const confirmBooking = async (bookingId) => {
   }
 };
 
-export default { confirmBooking };
+export const getBookingStatus = async (bookingId) => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const res = await fetch(`${baseUrl()}/bookings/${bookingId}`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+
+    console.log(data);
+
+    return data;
+  } catch (error) {
+    console.error(`Could not confirm booking ${bookingId}:`, error.message);
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+};
+
+export default { confirmBooking, getBookingStatus };

@@ -1,7 +1,29 @@
 import Payment from "../models/Payment.js";
 import bookingClient from "../clients/bookingClient.js";
 
+
 export const create = async (paymentData) => {
+  const bookingStatus = await bookingClient.getBookingStatus(
+    paymentData.bookingId.toString(),
+  );
+
+  console.log(bookingStatus, paymentData);
+
+  if (!bookingStatus) {
+    console.log(`No booking for id ${bookingStatus._id}`);
+    throw new Error(`No booking for id ${bookingStatus._id}`);
+  }
+
+  if (bookingStatus.bookingStatus == "CONFIRMED") {
+    console.log(
+      `Payment already completed for booking ${bookingStatus._id ? bookingStatus._id : ""}`,
+    );
+
+    throw new Error(
+      `Payment already completed for booking ${bookingStatus._id}`,
+    );
+  }
+
   const payment = await Payment.create({
     ...paymentData,
     paymentStatus: "SUCCESS",

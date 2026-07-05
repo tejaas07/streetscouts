@@ -20,6 +20,8 @@ import { CreditCardIcon, LockIcon } from "@phosphor-icons/react";
 import dayjs from "dayjs";
 import { Badge } from "./ui/badge";
 import { createPayment } from "@/services/authService";
+import { CheckCircle2, Calendar, Clock, CreditCard, Zap } from "lucide-react";
+import Link from "next/link";
 
 const CreatePayment = () => {
   const params = useParams();
@@ -33,14 +35,109 @@ const CreatePayment = () => {
     fetcher,
   );
 
-  console.log(params?.paymentId, booking, error, isLoading);
-
-  if (error) {
-    return <div>No bookin slot</div>;
+  if (isLoading) {
+    return (
+      <div className="flex h-[70vh] items-center justify-center">
+        Loading...
+      </div>
+    );
   }
 
-  if (isLoading) {
-    return <div>Loading....</div>;
+  if (error) {
+    return (
+      <div className="flex h-[70vh] items-center justify-center">
+        No booking found.
+      </div>
+    );
+  }
+
+  if (booking?.bookingStatus === "CONFIRMED") {
+    return (
+      <div className="mx-auto flex min-h-[80vh] max-w-2xl items-center justify-center p-6">
+        <Card className="w-full shadow-lg">
+          <CardContent className="space-y-8 p-8">
+            <div className="flex flex-col items-center text-center">
+              <CheckCircle2 className="mb-4 h-20 w-20 text-green-600" />
+
+              <h1 className="text-3xl font-bold">Payment Successful 🎉</h1>
+
+              <p className="mt-2 text-muted-foreground">
+                Your booking has been confirmed and your charging session has
+                been created.
+              </p>
+            </div>
+
+            <div className="rounded-lg border bg-muted/40 p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Booking ID</span>
+                <span className="font-medium">{booking._id}</span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <CreditCard className="h-4 w-4" />
+                  Amount Paid
+                </span>
+
+                <span className="font-semibold">
+                  €{booking.agreedPrice.toFixed(2)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <Calendar className="h-4 w-4" />
+                  Booking Status
+                </span>
+
+                <span className="rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700">
+                  {booking.bookingStatus}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <Clock className="h-4 w-4" />
+                  Start Time
+                </span>
+
+                <span>{new Date(booking.startTime).toLocaleString()}</span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <Clock className="h-4 w-4" />
+                  End Time
+                </span>
+
+                <span>{new Date(booking.endTime).toLocaleString()}</span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <Zap className="h-4 w-4" />
+                  Charging Session
+                </span>
+
+                <span className="font-medium">{booking.chargingSessionId}</span>
+              </div>
+            </div>
+
+            <div className="flex justify-center gap-4">
+              <Button asChild>
+                <Link href={`/dashboard/sessions/${booking.chargingSessionId}`}>
+                  View Charging Session
+                </Link>
+              </Button>
+
+              <Button variant="outline" asChild>
+                <Link href="/dashboard/bookings">My Bookings</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   const completePayment = async (userId, bookingId, amount, paymentMethod) => {

@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { getStoredAuthSession } from "@/lib/authSession";
 
-const PUBLIC_ROUTES = ["/login", "/"];
+const PUBLIC_ROUTES = ["/", "/login"];
 
 export default function AuthGuard({ children }) {
   const router = useRouter();
@@ -11,26 +12,17 @@ export default function AuthGuard({ children }) {
 
   const isPublicRoute = PUBLIC_ROUTES.includes(pathname);
 
+  const session = typeof window !== "undefined" ? getStoredAuthSession() : null;
+
+  const isAuthenticated = !!session?.token;
+
   useEffect(() => {
-    if (isPublicRoute) return;
-
-    const token = localStorage.getItem("token");
-
-    if (!token) {
+    if (!isPublicRoute && !isAuthenticated) {
       router.replace("/login");
     }
-  }, [pathname, isPublicRoute, router]);
+  }, [isPublicRoute, isAuthenticated, router]);
 
-  // Always render public pages
-  if (isPublicRoute) {
-    return children;
-  }
-
-  // Prevent protected pages from flashing
-  const token =
-    typeof window !== "undefined" ? localStorage.getItem("token") : null;
-
-  if (!token) {
+  if (!isPublicRoute && !isAuthenticated) {
     return null;
   }
 
