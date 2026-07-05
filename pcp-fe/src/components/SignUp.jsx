@@ -48,13 +48,14 @@ export function SignupForm(props) {
     try {
       const data = await registerUser(values);
 
-      localStorage.setItem("token", data.user);
-
       console.log(data);
+
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
 
       alert("Account created successfully!");
 
-      router.push("/payment");
+      router.push("/dashboard");
     } catch (error) {
       alert(error.response?.data?.message || "Registration failed");
     }
