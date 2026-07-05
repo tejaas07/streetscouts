@@ -1,4 +1,5 @@
 import Payment from "../models/Payment.js";
+import bookingClient from "../clients/bookingClient.js";
 
 const BOOKING_SERVICE_URL =
   process.env.BOOKING_SERVICE_URL || "http://localhost:3005/api/bookings";
