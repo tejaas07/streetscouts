@@ -211,11 +211,18 @@ function New-BookingStation {
     [string]$ConnectorType,
     [double]$Latitude,
     [double]$Longitude,
+<<<<<<< HEAD
     [int]$PowerCapacityKw = 50,
     [string]$StationId = $null
   )
 
   $body = @{
+=======
+    [int]$PowerCapacityKw = 50
+  )
+
+  return Invoke-JsonRequest -Method "POST" -Uri "$bookingBase/stations" -Name "Create booking station $Name" -Body @{
+>>>>>>> 89f015c (End to End test booking Flows)
     name = $Name
     powerCapacityKw = $PowerCapacityKw
     connectorType = $ConnectorType
@@ -227,12 +234,15 @@ function New-BookingStation {
       longitude = $Longitude
     }
   }
+<<<<<<< HEAD
 
   if ($StationId) {
     $body._id = $StationId
   }
 
   return Invoke-JsonRequest -Method "POST" -Uri "$bookingBase/stations" -Name "Create booking station $Name" -Body $body
+=======
+>>>>>>> 89f015c (End to End test booking Flows)
 }
 
 function New-BookingSlot {
@@ -641,7 +651,11 @@ Run-Step -Name "Offer hold and confirm flow" -Action {
   $offerEnd = (Get-Date).AddHours(10)
   $offer = New-Offer -StationId $stationSvcStation._id -OwnerId $ownerId -StartTime $offerStart -EndTime $offerEnd -Amount 30
 
+<<<<<<< HEAD
   $bookingStation = New-BookingStation -Name "Offer Booking Station" -OwnerId $ownerId -ConnectorType "CCS" -Latitude 50.11 -Longitude 8.68 -PowerCapacityKw 120 -StationId $stationSvcStation._id
+=======
+  $bookingStation = New-BookingStation -Name "Offer Booking Station" -OwnerId $ownerId -ConnectorType "CCS" -Latitude 50.11 -Longitude 8.68 -PowerCapacityKw 120
+>>>>>>> 89f015c (End to End test booking Flows)
   $slot = New-BookingSlot -StationId $bookingStation._id -StartTime $offerStart -EndTime $offerEnd -OfferedPrice 30 -OfferId $offer._id
   $booking = New-Booking -SlotId $slot._id -UserId "650000000000000000000011"
   $heldOffer = Get-Offer -OfferId $offer._id
@@ -670,7 +684,7 @@ Run-Step -Name "Offer hold and cancel release flow" -Action {
   $offerEnd = (Get-Date).AddHours(12)
   $offer = New-Offer -StationId $stationSvcStation._id -OwnerId $ownerId -StartTime $offerStart -EndTime $offerEnd -Amount 35
 
-  $bookingStation = New-BookingStation -Name "Offer Cancel Booking Station" -OwnerId $ownerId -ConnectorType "CCS" -Latitude 51.22 -Longitude 6.78 -PowerCapacityKw 100 -StationId $stationSvcStation._id
+  $bookingStation = New-BookingStation -Name "Offer Cancel Booking Station" -OwnerId $ownerId -ConnectorType "CCS" -Latitude 51.22 -Longitude 6.78 -PowerCapacityKw 100
   $slot = New-BookingSlot -StationId $bookingStation._id -StartTime $offerStart -EndTime $offerEnd -OfferedPrice 35 -OfferId $offer._id
   $booking = New-Booking -SlotId $slot._id -UserId "650000000000000000000013"
   $heldOffer = Get-Offer -OfferId $offer._id
