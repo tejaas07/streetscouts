@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -17,19 +18,19 @@ const API_BASE =
   process.env.NEXT_PUBLIC_BOOKING_SERVICE_URL || "http://localhost:3005/api";
 
 const apiUrl = (path) => `${API_BASE.replace(/\/$/, "")}${path}`;
-const toArray = (value) => (Array.isArray(value) ? value : value ? [value] : []);
+const toArray = (value) =>
+  Array.isArray(value) ? value : value ? [value] : [];
 const formatSlotPrice = (slot) =>
   `EUR ${Number(slot?.offeredPrice ?? 0).toFixed(2)}`;
 const formatSlotTimeRange = (slot, localeOptions) =>
   `${new Date(slot.startTime).toLocaleString(undefined, localeOptions)} to ${new Date(
-    slot.endTime
+    slot.endTime,
   ).toLocaleString(undefined, localeOptions)}`;
 const formatOfferLink = (offerId) =>
   offerId ? `Linked offer: ${offerId}` : "No linked offer";
 
 export function SearchBooking() {
-  const initialSession = getStoredAuthSession();
-  const initialUserId = getStoredUserId();
+  const router = useRouter();
 
   const [form, setForm] = useState({
     from: "",
@@ -38,7 +39,7 @@ export function SearchBooking() {
     latitude: "52.5200",
     longitude: "13.4050",
     radiusKm: "10",
-    userId: initialUserId,
+    userId: "",
   });
   const [results, setResults] = useState([]);
   const [message, setMessage] = useState("");
@@ -49,7 +50,7 @@ export function SearchBooking() {
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
-  const [session] = useState(initialSession);
+  const [session, setSession] = useState(null);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -65,7 +66,7 @@ export function SearchBooking() {
     setBookingsLoading(true);
     try {
       const response = await fetch(
-        apiUrl(`/bookings?userId=${encodeURIComponent(userId)}`)
+        apiUrl(`/bookings?userId=${encodeURIComponent(userId)}`),
       );
       const data = await response.json();
       if (response.ok) {
@@ -79,6 +80,26 @@ export function SearchBooking() {
   };
 
   useEffect(() => {
+    const loadStoredSession = async () => {
+      await Promise.resolve();
+
+      const storedSession = getStoredAuthSession();
+      const storedUserId = getStoredUserId();
+
+      setSession(storedSession);
+
+      if (storedUserId) {
+        setForm((current) =>
+          current.userId ? current : { ...current, userId: storedUserId },
+        );
+        await loadBookings(storedUserId);
+      }
+    };
+
+    loadStoredSession();
+  }, []);
+
+  useEffect(() => {
     const loadFeatured = async () => {
       setFeaturedLoading(true);
       try {
@@ -88,7 +109,7 @@ export function SearchBooking() {
         params.set("radiusKm", form.radiusKm);
 
         const response = await fetch(
-          apiUrl(`/stations/featured?${params.toString()}`)
+          apiUrl(`/stations/featured?${params.toString()}`),
         );
         const data = await response.json();
         if (response.ok) {
@@ -124,7 +145,7 @@ export function SearchBooking() {
       searchParams.set("radiusKm", form.radiusKm);
 
       const response = await fetch(
-        apiUrl(`/stations/search?${searchParams.toString()}`)
+        apiUrl(`/stations/search?${searchParams.toString()}`),
       );
       const data = await response.json();
 
@@ -165,12 +186,13 @@ export function SearchBooking() {
       } else {
         setMessage(`Booking successful: ${data._id} (${data.bookingStatus})`);
         setResults((current) =>
-          current.filter((item) => item.slot._id !== slotId)
+          current.filter((item) => item.slot._id !== slotId),
         );
         setFeaturedSlots((current) =>
-          current.filter((item) => item.slot._id !== slotId)
+          current.filter((item) => item.slot._id !== slotId),
         );
         await loadBookings(form.userId);
+        router.push(`/payment/${data._id}`);
       }
     } catch (error) {
       setMessage(error.message);
@@ -211,8 +233,11 @@ export function SearchBooking() {
             </p>
           ) : null}
         </div>
-        <Link href="/" className="text-sm text-primary hover:underline">
-          Back to signup
+        <Link
+          href="/dashboard"
+          className="text-sm text-primary hover:underline"
+        >
+          Back to dashboard
         </Link>
       </div>
 
@@ -458,7 +483,9 @@ export function SearchBooking() {
                 </div>
               </div>
               <div className="mt-6 rounded-3xl border border-border bg-slate-50 p-4 text-sm text-muted-foreground">
-                <p className="text-sm text-muted-foreground">Map coordinates:</p>
+                <p className="text-sm text-muted-foreground">
+                  Map coordinates:
+                </p>
                 <p>
                   {station.location.latitude.toFixed(6)},{" "}
                   {station.location.longitude.toFixed(6)}
