@@ -18,6 +18,14 @@ const API_BASE =
 
 const apiUrl = (path) => `${API_BASE.replace(/\/$/, "")}${path}`;
 const toArray = (value) => (Array.isArray(value) ? value : value ? [value] : []);
+const formatSlotPrice = (slot) =>
+  `EUR ${Number(slot?.offeredPrice ?? 0).toFixed(2)}`;
+const formatSlotTimeRange = (slot, localeOptions) =>
+  `${new Date(slot.startTime).toLocaleString(undefined, localeOptions)} to ${new Date(
+    slot.endTime
+  ).toLocaleString(undefined, localeOptions)}`;
+const formatOfferLink = (offerId) =>
+  offerId ? `Linked offer: ${offerId}` : "No linked offer";
 
 export function SearchBooking() {
   const initialSession = getStoredAuthSession();
@@ -377,10 +385,13 @@ export function SearchBooking() {
                 <div className="mt-3 grid gap-2 text-xs text-muted-foreground">
                   <p>Connector: {station.connectorType}</p>
                   <p>
-                    {new Date(slot.startTime).toLocaleTimeString()} -{" "}
-                    {new Date(slot.endTime).toLocaleTimeString()}
+                    {formatSlotTimeRange(slot, {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
                   </p>
-                  <p>EUR {slot.offeredPrice.toFixed(2)}</p>
+                  <p>{formatSlotPrice(slot)}</p>
+                  {slot.offerId ? <p>{formatOfferLink(slot.offerId)}</p> : null}
                 </div>
                 <div className="mt-4 text-sm font-semibold text-primary group-hover:text-primary/90">
                   Book now
@@ -435,14 +446,15 @@ export function SearchBooking() {
                 </div>
                 <div className="rounded-2xl bg-muted p-4">
                   <p className="text-sm text-muted-foreground">Slot Price</p>
-                  <p>EUR {slot.offeredPrice.toFixed(2)}</p>
+                  <p>{formatSlotPrice(slot)}</p>
                 </div>
                 <div className="rounded-2xl bg-muted p-4">
                   <p className="text-sm text-muted-foreground">Available</p>
-                  <p>
-                    {new Date(slot.startTime).toLocaleString()} to{" "}
-                    {new Date(slot.endTime).toLocaleString()}
-                  </p>
+                  <p>{formatSlotTimeRange(slot)}</p>
+                </div>
+                <div className="rounded-2xl bg-muted p-4">
+                  <p className="text-sm text-muted-foreground">Offer Link</p>
+                  <p>{formatOfferLink(slot.offerId)}</p>
                 </div>
               </div>
               <div className="mt-6 rounded-3xl border border-border bg-slate-50 p-4 text-sm text-muted-foreground">
@@ -514,8 +526,7 @@ export function SearchBooking() {
                     </p>
                     <p>
                       <span className="font-medium text-foreground">Slot:</span>{" "}
-                      {new Date(booking.startTime).toLocaleString()} to{" "}
-                      {new Date(booking.endTime).toLocaleString()}
+                      {formatSlotTimeRange(booking)}
                     </p>
                     <p>
                       <span className="font-medium text-foreground">
@@ -523,6 +534,14 @@ export function SearchBooking() {
                       </span>{" "}
                       EUR {Number(booking.agreedPrice).toFixed(2)}
                     </p>
+                    {booking.offerId ? (
+                      <p>
+                        <span className="font-medium text-foreground">
+                          Offer:
+                        </span>{" "}
+                        {booking.offerId}
+                      </p>
+                    ) : null}
                     {booking.chargingSessionId ? (
                       <p>
                         <span className="font-medium text-foreground">

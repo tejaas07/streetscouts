@@ -14,6 +14,7 @@ let offerServer;
 let sessionServer;
 const offerCalls = [];
 let sessionBody = null;
+let offerFixture = null;
 
 const OFFER_ID = "652000000000000000000001";
 
@@ -29,6 +30,12 @@ describe("Booking inter-service flow", () => {
 
     const offerApp = express();
     offerApp.use(express.json());
+    offerApp.get("/api/offers/:id", (req, res) => {
+      if (req.params.id !== OFFER_ID || !offerFixture) {
+        return res.status(404).json({ message: "Offer not found" });
+      }
+      res.status(200).json(offerFixture);
+    });
     offerApp.post("/api/offers/:id/:action", (req, res) => {
       offerCalls.push({ id: req.params.id, action: req.params.action, body: req.body });
       res.status(200).json({ status: req.params.action.toUpperCase() });
@@ -65,16 +72,35 @@ describe("Booking inter-service flow", () => {
     });
     expect(stationRes.status).to.equal(201);
     const stationId = stationRes.body._id;
+    const offerStart = new Date(Date.now() + 3600000).toISOString();
+    const offerEnd = new Date(Date.now() + 7200000).toISOString();
+    offerFixture = {
+      _id: OFFER_ID,
+      stationId,
+      status: "AVAILABLE",
+      timeInterval: { startTime: offerStart, endTime: offerEnd },
+      price: { amount: 12.5, currency: "EUR" },
+    };
+
+    const mismatchedSlotRes = await request(app)
+      .post(`/api/stations/${stationId}/slots`)
+      .send({
+        offerId: OFFER_ID,
+        offeredPrice: 99,
+        startTime: offerStart,
+        endTime: offerEnd,
+      });
+    expect(mismatchedSlotRes.status).to.equal(400);
 
     const slotRes = await request(app)
       .post(`/api/stations/${stationId}/slots`)
       .send({
         offerId: OFFER_ID,
-        offeredPrice: 12.5,
-        startTime: new Date(Date.now() + 3600000).toISOString(),
-        endTime: new Date(Date.now() + 7200000).toISOString(),
       });
     expect(slotRes.status).to.equal(201);
+    expect(new Date(slotRes.body.startTime).toISOString()).to.equal(offerStart);
+    expect(new Date(slotRes.body.endTime).toISOString()).to.equal(offerEnd);
+    expect(slotRes.body.offeredPrice).to.equal(12.5);
 
     // Create booking -> should inherit offerId + stationId and reserve the offer.
     const bookingRes = await request(app)

@@ -1,5 +1,68 @@
 import Station from "../models/Station.js";
 import Slot from "../models/Slot.js";
+import offerClient, { OfferValidationError } from "../clients/offerClient.js";
+
+const sameInstant = (left, right) => {
+  if (!left || !right) return false;
+  return new Date(left).getTime() === new Date(right).getTime();
+};
+
+const hasDifferentProvidedInstant = (provided, expected) =>
+  provided !== undefined && !sameInstant(provided, expected);
+
+const hasDifferentProvidedPrice = (provided, expected) =>
+  provided !== undefined && Number(provided) !== Number(expected);
+
+const buildSlotPayload = async (station, input) => {
+  if (!input.offerId) {
+    return { ...input, stationId: station._id };
+  }
+
+  const offer = await offerClient.getOffer(input.offerId);
+  if (offer.status !== "AVAILABLE") {
+    throw new OfferValidationError(
+      `Offer ${input.offerId} is not available for slot creation`
+    );
+  }
+  if (String(offer.stationId) !== station._id.toString()) {
+    throw new OfferValidationError(
+      "Linked offer belongs to a different station"
+    );
+  }
+
+  const offerStart = offer.timeInterval?.startTime;
+  const offerEnd = offer.timeInterval?.endTime;
+  const offerPrice = offer.price?.amount;
+
+  if (!offerStart || !offerEnd || offerPrice === undefined) {
+    throw new OfferValidationError(
+      "Linked offer is missing time interval or price"
+    );
+  }
+  if (hasDifferentProvidedInstant(input.startTime, offerStart)) {
+    throw new OfferValidationError(
+      "Slot startTime must match linked offer startTime"
+    );
+  }
+  if (hasDifferentProvidedInstant(input.endTime, offerEnd)) {
+    throw new OfferValidationError(
+      "Slot endTime must match linked offer endTime"
+    );
+  }
+  if (hasDifferentProvidedPrice(input.offeredPrice, offerPrice)) {
+    throw new OfferValidationError(
+      "Slot offeredPrice must match linked offer price"
+    );
+  }
+
+  return {
+    ...input,
+    stationId: station._id,
+    startTime: offerStart,
+    endTime: offerEnd,
+    offeredPrice: offerPrice,
+  };
+};
 
 export const createStation = async (req, res) => {
   try {
@@ -58,10 +121,12 @@ export const createSlot = async (req, res) => {
     const station = await Station.findById(req.params.id);
     if (!station) return res.status(404).json({ message: "Station not found" });
 
-    const slot = await Slot.create({ ...req.body, stationId: station._id });
+    const slotPayload = await buildSlotPayload(station, req.body);
+    const slot = await Slot.create(slotPayload);
     res.status(201).json(slot);
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    const status = error instanceof OfferValidationError ? error.status : 400;
+    res.status(status).json({ message: error.message });
   }
 };
 
