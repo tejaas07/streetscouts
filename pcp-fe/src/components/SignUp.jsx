@@ -52,7 +52,7 @@ export function SignupForm(props) {
 
       persistAuthSession(data, values.role);
       alert("Account created successfully!");
-      router.push("/search-booking");
+      router.push("/dashboard/booking");
     } catch (error) {
       alert(error.response?.data?.message || "Registration failed");
     }

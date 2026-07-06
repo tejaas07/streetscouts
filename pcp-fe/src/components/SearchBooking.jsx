@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -28,8 +29,7 @@ const formatOfferLink = (offerId) =>
   offerId ? `Linked offer: ${offerId}` : "No linked offer";
 
 export function SearchBooking() {
-  const initialSession = getStoredAuthSession();
-  const initialUserId = getStoredUserId();
+  const router = useRouter();
 
   const [form, setForm] = useState({
     from: "",
@@ -38,7 +38,7 @@ export function SearchBooking() {
     latitude: "52.5200",
     longitude: "13.4050",
     radiusKm: "10",
-    userId: initialUserId,
+    userId: "",
   });
   const [results, setResults] = useState([]);
   const [message, setMessage] = useState("");
@@ -49,7 +49,7 @@ export function SearchBooking() {
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
-  const [session] = useState(initialSession);
+  const [session, setSession] = useState(null);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -77,6 +77,26 @@ export function SearchBooking() {
       setBookingsLoading(false);
     }
   };
+
+  useEffect(() => {
+    const loadStoredSession = async () => {
+      await Promise.resolve();
+
+      const storedSession = getStoredAuthSession();
+      const storedUserId = getStoredUserId();
+
+      setSession(storedSession);
+
+      if (storedUserId) {
+        setForm((current) =>
+          current.userId ? current : { ...current, userId: storedUserId }
+        );
+        await loadBookings(storedUserId);
+      }
+    };
+
+    loadStoredSession();
+  }, []);
 
   useEffect(() => {
     const loadFeatured = async () => {
@@ -171,6 +191,7 @@ export function SearchBooking() {
           current.filter((item) => item.slot._id !== slotId)
         );
         await loadBookings(form.userId);
+        router.push(`/payment/${data._id}`);
       }
     } catch (error) {
       setMessage(error.message);
@@ -211,8 +232,8 @@ export function SearchBooking() {
             </p>
           ) : null}
         </div>
-        <Link href="/" className="text-sm text-primary hover:underline">
-          Back to signup
+        <Link href="/dashboard" className="text-sm text-primary hover:underline">
+          Back to dashboard
         </Link>
       </div>
 

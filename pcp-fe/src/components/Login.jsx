@@ -48,7 +48,7 @@ export function LoginForm({ className, ...props }) {
       const data = await loginUser(values);
 
       persistAuthSession(data, values.role);
-      router.push("/search-booking");
+      router.push("/dashboard/booking");
     } catch (error) {
       console.error(error);
 

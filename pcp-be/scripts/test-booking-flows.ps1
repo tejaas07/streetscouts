@@ -69,7 +69,43 @@ function As-Array {
     return @()
   }
 
-  return @($Value)
+  if ($Value -is [System.Array]) {
+    return $Value
+  }
+
+  return ,$Value
+}
+
+function Get-ItemCount {
+  param(
+    $Value
+  )
+
+  if ($null -eq $Value) {
+    return 0
+  }
+
+  if ($Value -is [System.Array]) {
+    return $Value.Count
+  }
+
+  return 1
+}
+
+function Get-FirstItem {
+  param(
+    $Value
+  )
+
+  if ($null -eq $Value) {
+    return $null
+  }
+
+  if ($Value -is [System.Array]) {
+    return $Value[0]
+  }
+
+  return $Value
 }
 
 function Get-ErrorDetail {
@@ -415,9 +451,9 @@ $paymentFlow = Run-Step -Name "Payment confirm flow" -Action {
   $session = Get-SessionByBooking -BookingId $booking._id
   $stats = Get-StationStats -StationId $station._id
 
-  $availabilityItems = As-Array $availability
+  $availabilityCount = Get-ItemCount $availability
 
-  Assert-True ($availabilityItems.Count -ge 1) "Availability search returned no slots"
+  Assert-True ($availabilityCount -ge 1) "Availability search returned no slots"
   Assert-True ($booking.bookingStatus -eq "PENDING_PAYMENT") "Booking should start as PENDING_PAYMENT"
   Assert-True ($confirmedBooking.bookingStatus -eq "CONFIRMED") "Booking should be CONFIRMED after payment"
   Assert-True (-not [string]::IsNullOrWhiteSpace($confirmedBooking.chargingSessionId)) "Confirmed booking should contain chargingSessionId"
@@ -432,7 +468,7 @@ $paymentFlow = Run-Step -Name "Payment confirm flow" -Action {
     paymentId = $payment._id
     chargingSessionId = $confirmedBooking.chargingSessionId
     stats = $stats.data
-    availabilityCount = $availabilityItems.Count
+    availabilityCount = $availabilityCount
   }
 }
 
@@ -443,18 +479,18 @@ Run-Step -Name "Booking list queries" -Action {
   $byStatus = Get-BookingList -Query "status=CONFIRMED"
   $byUser = Get-BookingList -Query "userId=650000000000000000000002"
 
-  $byStationItems = As-Array $byStation
-  $byStatusItems = As-Array $byStatus
-  $byUserItems = As-Array $byUser
+  $byStationCount = Get-ItemCount $byStation
+  $byStatusCount = Get-ItemCount $byStatus
+  $byUserCount = Get-ItemCount $byUser
 
-  Assert-True ($byStationItems.Count -ge 1) "Station query returned no bookings"
-  Assert-True ($byStatusItems.Count -ge 1) "Status query returned no bookings"
-  Assert-True ($byUserItems.Count -ge 1) "User query returned no bookings"
+  Assert-True ($byStationCount -ge 1) "Station query returned no bookings"
+  Assert-True ($byStatusCount -ge 1) "Status query returned no bookings"
+  Assert-True ($byUserCount -ge 1) "User query returned no bookings"
 
   return @{
-    byStationCount = $byStationItems.Count
-    byStatusCount = $byStatusItems.Count
-    byUserCount = $byUserItems.Count
+    byStationCount = $byStationCount
+    byStatusCount = $byStatusCount
+    byUserCount = $byUserCount
   }
 }
 
@@ -483,16 +519,16 @@ Run-Step -Name "Cancel flow" -Action {
   $booking = New-Booking -SlotId $slot._id -UserId "650000000000000000000006"
   $cancelled = Cancel-Booking -BookingId $booking._id
   $slotList = Invoke-JsonRequest -Method "GET" -Uri "$bookingBase/stations/$($station._id)/slots" -Name "Get slots for station $($station._id)"
-  $slotItems = As-Array $slotList
+  $slotItem = Get-FirstItem $slotList
 
   Assert-True ($cancelled.bookingStatus -eq "CANCELLED") "Booking should be CANCELLED"
-  Assert-True ($slotItems[0].slotStatus -eq "OPEN") "Cancelled booking should reopen the slot"
+  Assert-True ($slotItem.slotStatus -eq "OPEN") "Cancelled booking should reopen the slot"
 
   return @{
     stationId = $station._id
     slotId = $slot._id
     bookingId = $booking._id
-    slotStatusAfterCancel = $slotItems[0].slotStatus
+    slotStatusAfterCancel = $slotItem.slotStatus
   }
 }
 

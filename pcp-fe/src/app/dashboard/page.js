@@ -20,7 +20,7 @@ const page = () => {
                 charging slot.
               </div>
               <Link
-                href="/search-booking"
+                href="/dashboard/booking"
                 className="inline-flex rounded-lg bg-primary px-4 py-2 text-white hover:bg-primary/90"
               >
                 Search and Book
