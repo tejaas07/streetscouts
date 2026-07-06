@@ -46,9 +46,6 @@ export function LoginForm({ className, ...props }) {
   const onSubmit = async (values) => {
     try {
       const data = await loginUser(values);
-
-      console.log(data);
-
       persistAuthSession(data, values.role);
       router.push("/dashboard");
     } catch (error) {

@@ -4,6 +4,7 @@ import {
   findById,
   update,
   remove,
+  findByUserId,
 } from "../services/paymentService.js";
 
 export const createPayment = async (req, res) => {
@@ -33,6 +34,18 @@ export const getPayments = async (_req, res) => {
 export const getPaymentById = async (req, res) => {
   try {
     const payment = await findById(req.params.id);
+
+    res.status(200).json(payment);
+  } catch (error) {
+    res.status(404).json({
+      message: error.message,
+    });
+  }
+};
+
+export const getPaymentByUserId = async (req, res) => {
+  try {
+    const payment = await findByUserId(req.params.id);
 
     res.status(200).json(payment);
   } catch (error) {

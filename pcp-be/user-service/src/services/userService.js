@@ -61,6 +61,42 @@ export const update = async (id, userData) => {
   return user;
 };
 
+export const updateRole = async (id, userRole) => {
+  const { role } = userRole;
+
+  const user = await User.findById(id).select("-password");
+
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  // Validate role
+  if (!["DRIVER", "STATION_OWNER"].includes(role)) {
+    throw new Error("Invalid role");
+  }
+
+  // Prevent duplicates
+  if (user.roles.includes(role)) {
+    throw new Error(`User already has this role: ${role}`);
+  }
+
+  // Add the new role
+  user.roles.push(role);
+
+  // Save changes
+  await user.save();
+
+  // Return updated user without password
+  const updatedUser = await User.findById(id).select("-password");
+
+  return {
+    id: updatedUser.id,
+    name: updatedUser.name,
+    email: updatedUser.email,
+    roles: updatedUser.roles,
+  };
+};
+
 export const remove = async (id) => {
   const user = await User.findByIdAndDelete(id);
 

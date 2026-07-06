@@ -15,19 +15,19 @@ import {
 export const SidebarData = [
   {
     index: 1,
-    entity: "Booking",
+    entity: "My Booking",
     icon: LuFileText,
-    url: "/dashboard/document",
+    url: "/dashboard/booking",
   },
   {
     index: 1,
-    entity: "Payment",
+    entity: "My Payment",
     icon: LuUserRound,
     url: "/dashboard/payment",
   },
   {
     index: 1,
-    entity: "stats",
+    entity: "My stats",
     icon: LuFolder,
     url: "/dashboard/document",
   },
