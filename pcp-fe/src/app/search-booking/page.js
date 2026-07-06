@@ -1,5 +1,5 @@
-import { SearchBooking } from "@/components/SearchBooking";
+import { redirect } from "next/navigation";
 
 export default function SearchBookingPage() {
-  return <SearchBooking />;
+  redirect("/dashboard/booking");
 }
