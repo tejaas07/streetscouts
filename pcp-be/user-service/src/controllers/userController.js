@@ -4,6 +4,7 @@ import {
   findById,
   update,
   remove,
+  updateRole,
 } from "../services/userService.js";
 
 export const createUser = async (req, res) => {
@@ -45,6 +46,18 @@ export const getUserById = async (req, res) => {
 export const updateUser = async (req, res) => {
   try {
     const user = await update(req.params.id, req.body);
+
+    res.status(200).json(user);
+  } catch (error) {
+    res.status(400).json({
+      message: error.message,
+    });
+  }
+};
+
+export const updateUserRole = async (req, res) => {
+  try {
+    const user = await updateRole(req.params.id, req.body);
 
     res.status(200).json(user);
   } catch (error) {

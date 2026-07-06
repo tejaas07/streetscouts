@@ -21,7 +21,11 @@ import Image from "next/image";
 import Logo from "@/assets/icons/Logo.svg";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
-import { getStoredAuthSession } from "@/lib/authSession";
+import {
+  getStoredAuthSession,
+  getStoredUserId,
+  logout,
+} from "@/lib/authSession";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -32,13 +36,25 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useRouter } from "next/navigation";
 
 const DashboardSidebar = () => {
   const session = typeof window !== "undefined" ? getStoredAuthSession() : null;
 
   const user = session?.user;
 
-  console.log(user);
+  const router = useRouter();
+
+  const userId = getStoredUserId();
+
+  const handleLogout = () => {
+    logout();
+    router.push("/login");
+  };
+
+  const navigateToEdit = (userId) => {
+    router.push(`/dashboard/${userId}`);
+  };
 
   return (
     <Sidebar variant="sidebar" collapsible="icon">
@@ -61,6 +77,9 @@ const DashboardSidebar = () => {
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">
                     Park And Charge Platform
+                  </span>
+                  <span className="truncate font-semibold">
+                    Logged in as: {user.roles[0]}
                   </span>
                 </div>
               </a>
@@ -133,7 +152,16 @@ const DashboardSidebar = () => {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>Log out</DropdownMenuItem>
+                <DropdownMenuItem>
+                  <SidebarMenuButton onClick={() => handleLogout()}>
+                    Log out
+                  </SidebarMenuButton>
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <SidebarMenuButton onClick={() => navigateToEdit(userId)}>
+                    Edit Account
+                  </SidebarMenuButton>
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarMenuItem>
