@@ -24,3 +24,11 @@ export const createPayment = async (payload) => {
 
   return data;
 };
+
+export const toggleRole = async (userId, role) => {
+  const { data } = await userApi.put(`/users/role/${userId}`, {
+    role,
+  });
+
+  return data;
+};
