@@ -2,7 +2,7 @@ import datatypes from "../domain/booking.data" as BookingDomain
 
 microservice BookingService {
 
-    interface StationInterface {
+    interface AvailabilityInterface {
 
         // POST /stations
         createStation(name: string, powerCapacityKw: double, connectorType: string, location: BookingDomain.Location, ownerId: string)
@@ -11,6 +11,14 @@ microservice BookingService {
         // GET /stations
         getAllStations()
             : BookingDomain.Station[],
+
+        // GET /stations/featured
+        getFeaturedSlots(latitude: double, longitude: double, radiusKm: double)
+            : BookingDomain.FeaturedSlot[],
+
+        // GET /stations/search?from=&to=&connectorType=&latitude=&longitude=&radiusKm=
+        searchAvailability(request: BookingDomain.AvailabilitySearchRequest)
+            : BookingDomain.FeaturedSlot[],
 
         // GET /stations/:id
         getStationById(stationId: string)
@@ -25,27 +33,15 @@ microservice BookingService {
             : boolean
     }
 
-    interface SlotInterface {
+    interface SlotProjectionInterface {
 
-        // POST /slots
-        createSlot(stationId: string, startTime: date, endTime: date, offeredPrice: double)
+        // POST /stations/:id/slots
+        createSlot(stationId: string, request: BookingDomain.SlotRequest)
             : BookingDomain.Slot,
 
-        // GET /slots/station/:stationId
+        // GET /stations/:id/slots
         getSlotsByStation(stationId: string)
-            : BookingDomain.Slot[],
-
-        // GET /slots/:id
-        getSlotById(slotId: string)
-            : BookingDomain.Slot,
-
-        // PUT /slots/:id
-        updateSlot(slotId: string, slot: BookingDomain.Slot)
-            : BookingDomain.Slot,
-
-        // DELETE /slots/:id
-        deleteSlot(slotId: string)
-            : boolean
+            : BookingDomain.Slot[]
     }
 
     interface BookingInterface {
@@ -54,24 +50,20 @@ microservice BookingService {
         createBooking(request: BookingDomain.BookingRequest)
             : BookingDomain.Booking,
 
+        // GET /bookings?stationId=&userId=&status=&from=&to=
+        getBookings(query: BookingDomain.BookingQuery)
+            : BookingDomain.Booking[],
+
         // GET /bookings/:id
         getBookingById(bookingId: string)
             : BookingDomain.Booking,
 
-        // GET /bookings/user/:userId
-        getBookingsByUser(userId: string)
-            : BookingDomain.Booking[],
-
         // PUT /bookings/:id/confirm
         confirmBooking(bookingId: string)
-            : BookingDomain.BookingConfirmation,
+            : BookingDomain.Booking,
 
         // PUT /bookings/:id/cancel
         cancelBooking(bookingId: string)
-            : BookingDomain.Booking,
-
-        // PUT /bookings/:id/complete
-        completeBooking(bookingId: string)
             : BookingDomain.Booking
     }
 }
