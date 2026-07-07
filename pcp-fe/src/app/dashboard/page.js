@@ -33,7 +33,7 @@ const page = () => {
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <div className="text-sm text-muted-foreground">View Payments</div>
               <Link
-                href="/payment"
+                href="/dashboard/payment"
                 className="inline-flex rounded-lg bg-primary px-4 py-2 text-white hover:bg-primary/90"
               >
                 Payments

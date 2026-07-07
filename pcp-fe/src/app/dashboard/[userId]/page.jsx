@@ -6,7 +6,6 @@ const page = async ({ params }) => {
 
   return (
     <>
-      {userId}
       <EditUserData userId={userId} />
     </>
   );
