@@ -23,6 +23,14 @@ export const chargingStationApi = axios.create({
   },
 });
 
+// Offer-management service (routes under /api/offers, raw JSON responses)
+export const offerApi = axios.create({
+  baseURL: env.OFFER_SERVICE_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
 // Charging-session service (routes under /sessions, responses are { success, data })
 export const chargingSessionApi = axios.create({
   baseURL: env.CHARGING_SESSION_URL,
