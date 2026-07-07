@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import useSWR from "swr";
 import dayjs from "dayjs";
 import { BatteryCharging, Ban, RefreshCw, Search, Square } from "lucide-react";
+import Link from "next/link";
 
 import {
   Card,
@@ -236,7 +237,12 @@ export default function ChargingSessions() {
                     return (
                       <TableRow key={id}>
                         <TableCell className="font-mono text-xs" title={id}>
-                          {shortId(id)}
+                          <Link
+                            href={`/dashboard/sessions/${id}`}
+                            className="hover:underline text-primary"
+                          >
+                            {shortId(id)}
+                          </Link>
                         </TableCell>
                         <TableCell
                           className="font-mono text-xs"
