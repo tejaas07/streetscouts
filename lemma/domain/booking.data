@@ -2,7 +2,7 @@ context BookingManagement {
 
     // @Entity
     // @Table(name = "stations")
-    structure Station {
+    structure StationSearchCopy {
         string id,
         string name,
         // @Column(name = "power_capacity_kw")
@@ -82,7 +82,7 @@ context BookingManagement {
 
     structure FeaturedSlot {
         SlotProjection slot,
-        Station station
+        StationSearchCopy station
     }
 
     structure AvailabilitySearchRequest {

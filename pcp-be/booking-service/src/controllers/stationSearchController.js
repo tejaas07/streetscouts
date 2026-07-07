@@ -1,4 +1,4 @@
-import Station from "../models/Station.js";
+import StationSearchCopy from "../models/StationSearchCopy.js";
 import offerClient, { OfferValidationError } from "../clients/offerClient.js";
 
 const sameInstant = (left, right) => {
@@ -145,54 +145,64 @@ const buildSlotProjection = async (station, input) => {
   return slotProjectionFromOffer(offer);
 };
 
-// The Booking service stores a station/search copy for map and availability
-// queries. Charging Station Management remains the source of truth for the
-// physical station profile.
-export const createStation = async (req, res) => {
+// The Booking service stores a station search copy for map and availability
+// queries only. Charging Station Management remains the source of truth for the
+// physical station profile, ownership, and station lifecycle.
+export const createStationSearchCopy = async (req, res) => {
   try {
-    const station = await Station.create(req.body);
+    const station = await StationSearchCopy.create(req.body);
     res.status(201).json(station);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
 };
 
-export const getStations = async (req, res) => {
+export const getStationSearchCopies = async (req, res) => {
   try {
-    const stations = await Station.find();
+    const stations = await StationSearchCopy.find();
     res.status(200).json(stations);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-export const getStationById = async (req, res) => {
+export const getStationSearchCopyById = async (req, res) => {
   try {
-    const station = await Station.findById(req.params.id);
-    if (!station) return res.status(404).json({ message: "Station not found" });
+    const station = await StationSearchCopy.findById(req.params.id);
+    if (!station) {
+      return res.status(404).json({ message: "Station search copy not found" });
+    }
     res.status(200).json(station);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-export const updateStation = async (req, res) => {
+export const updateStationSearchCopy = async (req, res) => {
   try {
-    const station = await Station.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
-    if (!station) return res.status(404).json({ message: "Station not found" });
+    const station = await StationSearchCopy.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+    if (!station) {
+      return res.status(404).json({ message: "Station search copy not found" });
+    }
     res.status(200).json(station);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
 };
 
-export const deleteStation = async (req, res) => {
+export const deleteStationSearchCopy = async (req, res) => {
   try {
-    const station = await Station.findByIdAndDelete(req.params.id);
-    if (!station) return res.status(404).json({ message: "Station not found" });
+    const station = await StationSearchCopy.findByIdAndDelete(req.params.id);
+    if (!station) {
+      return res.status(404).json({ message: "Station search copy not found" });
+    }
     res.status(200).json({ message: "Station search copy deleted" });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -201,8 +211,10 @@ export const deleteStation = async (req, res) => {
 
 export const createSlot = async (req, res) => {
   try {
-    const station = await Station.findById(req.params.id);
-    if (!station) return res.status(404).json({ message: "Station not found" });
+    const station = await StationSearchCopy.findById(req.params.id);
+    if (!station) {
+      return res.status(404).json({ message: "Station search copy not found" });
+    }
 
     const slot = await buildSlotProjection(station, req.body);
     res.status(201).json(slot);
@@ -214,8 +226,10 @@ export const createSlot = async (req, res) => {
 
 export const getSlotsForStation = async (req, res) => {
   try {
-    const station = await Station.findById(req.params.id);
-    if (!station) return res.status(404).json({ message: "Station not found" });
+    const station = await StationSearchCopy.findById(req.params.id);
+    if (!station) {
+      return res.status(404).json({ message: "Station search copy not found" });
+    }
 
     const offers = await offerClient.listOffers({ stationId: req.params.id });
     res.status(200).json(offers.map(slotProjectionFromOffer));
@@ -229,7 +243,9 @@ export const getFeaturedSlots = async (req, res) => {
   try {
     const { latitude, longitude, radiusKm } = req.query;
     const now = new Date();
-    const activeStations = await Station.find({ operationalStatus: "ACTIVE" });
+    const activeStations = await StationSearchCopy.find({
+      operationalStatus: "ACTIVE",
+    });
     const filteredStations = filterByDistance(
       activeStations,
       latitude,
@@ -262,7 +278,7 @@ export const searchAvailability = async (req, res) => {
     const stationFilter = { operationalStatus: "ACTIVE" };
     if (connectorType) stationFilter.connectorType = connectorType;
 
-    const stations = await Station.find(stationFilter);
+    const stations = await StationSearchCopy.find(stationFilter);
     const filteredStations = filterByDistance(
       stations,
       latitude,

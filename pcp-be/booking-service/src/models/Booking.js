@@ -8,7 +8,7 @@ const bookingSchema = new mongoose.Schema(
     slotId: { type: mongoose.Schema.Types.ObjectId, required: true },
     // Denormalised from the offer so statistics can filter/aggregate by station
     // without a second hop back to Offer Management.
-    stationId: { type: mongoose.Schema.Types.ObjectId, ref: "Station", index: true },
+    stationId: { type: mongoose.Schema.Types.ObjectId, ref: "StationSearchCopy", index: true },
     // Link to the authoritative offer backing this booking. Booking drives that
     // offer's reserve -> confirm/release lifecycle over REST.
     offerId: { type: String, default: null },
