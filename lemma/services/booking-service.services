@@ -5,12 +5,12 @@ microservice BookingService {
     interface AvailabilityInterface {
 
         // POST /stations
-        createStation(name: string, powerCapacityKw: double, connectorType: string, location: BookingDomain.Location, ownerId: string)
-            : BookingDomain.Station,
+        createStationSearchCopy(name: string, powerCapacityKw: double, connectorType: string, location: BookingDomain.Location, ownerId: string)
+            : BookingDomain.StationSearchCopy,
 
         // GET /stations
-        getAllStations()
-            : BookingDomain.Station[],
+        getAllStationSearchCopies()
+            : BookingDomain.StationSearchCopy[],
 
         // GET /stations/featured
         getFeaturedSlots(latitude: double, longitude: double, radiusKm: double)
@@ -21,15 +21,15 @@ microservice BookingService {
             : BookingDomain.FeaturedSlot[],
 
         // GET /stations/:id
-        getStationById(stationId: string)
-            : BookingDomain.Station,
+        getStationSearchCopyById(stationId: string)
+            : BookingDomain.StationSearchCopy,
 
         // PUT /stations/:id
-        updateStation(stationId: string, station: BookingDomain.Station)
-            : BookingDomain.Station,
+        updateStationSearchCopy(stationId: string, station: BookingDomain.StationSearchCopy)
+            : BookingDomain.StationSearchCopy,
 
         // DELETE /stations/:id
-        deleteStation(stationId: string)
+        deleteStationSearchCopy(stationId: string)
             : boolean
     }
 

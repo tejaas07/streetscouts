@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
 import mongoose from "mongoose";
-import Station from "./models/Station.js";
+import StationSearchCopy from "./models/StationSearchCopy.js";
 
 dotenv.config();
 
@@ -117,9 +117,9 @@ const run = async () => {
 
   await mongoose.connection.collection("bookings").deleteMany({});
   await mongoose.connection.collection("slots").deleteMany({});
-  await Station.deleteMany({});
+  await StationSearchCopy.deleteMany({});
 
-  await Station.create(stations);
+  await StationSearchCopy.create(stations);
 
   const bookingDocs = history.map((item) => {
     const bookedAt = new Date(item.date);

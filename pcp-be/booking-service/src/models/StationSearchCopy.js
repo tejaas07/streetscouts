@@ -28,9 +28,9 @@ const stationSchema = new mongoose.Schema(
     ownerId: { type: String, required: true },
     location: { type: locationSchema, required: true },
   },
-  { timestamps: true },
+  { timestamps: true, collection: "stations" },
 );
 
-const Station = mongoose.model("Station", stationSchema);
+const StationSearchCopy = mongoose.model("StationSearchCopy", stationSchema);
 
-export default Station;
+export default StationSearchCopy;
