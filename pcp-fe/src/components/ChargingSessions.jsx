@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import dayjs from "dayjs";
 import { BatteryCharging, Ban, RefreshCw, Search, Square } from "lucide-react";
@@ -31,6 +31,7 @@ import {
   endSession,
   listSessions,
 } from "@/services/chargingSessionService";
+import { getStoredUserId } from "@/lib/authSession";
 
 const STATUS_TABS = ["ALL", "ACTIVE", "COMPLETED", "CANCELLED"];
 
@@ -80,15 +81,24 @@ export default function ChargingSessions() {
   const [search, setSearch] = useState("");
   const [actingId, setActingId] = useState("");
   const [actionError, setActionError] = useState("");
+  const [userId, setUserId] = useState("");
+
+  useEffect(() => {
+    const storedUserId = getStoredUserId();
+    if (storedUserId) setUserId(storedUserId);
+  }, []);
 
   const {
     data: sessions = [],
     error,
     isLoading,
     mutate,
-  } = useSWR(["sessions", status], () =>
-    listSessions(status === "ALL" ? {} : { status })
-  );
+  } = useSWR(["sessions", status, userId], () => {
+    const params = {};
+    if (status !== "ALL") params.status = status;
+    if (userId) params.userId = userId;
+    return listSessions(params);
+  });
 
   const counts = useMemo(() => {
     const base = { ACTIVE: 0, COMPLETED: 0, CANCELLED: 0 };
