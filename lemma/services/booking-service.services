@@ -5,7 +5,7 @@ microservice BookingService {
     interface AvailabilityInterface {
 
         // POST /stations
-        createStationSearchCopy(name: string, powerCapacityKw: double, connectorType: string, location: BookingDomain.Location, ownerId: string)
+        createStationSearchCopy(name: string, connectorType: string, location: BookingDomain.Location, ownerId: string)
             : BookingDomain.StationSearchCopy,
 
         // GET /stations

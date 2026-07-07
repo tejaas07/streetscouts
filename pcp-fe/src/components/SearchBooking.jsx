@@ -478,7 +478,6 @@ export function SearchBooking() {
                       <TableHead>Station</TableHead>
                       <TableHead>Address</TableHead>
                       <TableHead>Connector</TableHead>
-                      <TableHead>Power</TableHead>
                       <TableHead>Available</TableHead>
                       <TableHead className="text-right">Price</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
@@ -494,7 +493,6 @@ export function SearchBooking() {
                           {station.location.address}
                         </TableCell>
                         <TableCell>{station.connectorType}</TableCell>
-                        <TableCell>{station.powerCapacityKw} kW</TableCell>
                         <TableCell className="whitespace-nowrap text-sm">
                           {formatSlotTimeRange(slot, {
                             hour: "2-digit",

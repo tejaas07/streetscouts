@@ -5,8 +5,6 @@ context BookingManagement {
     structure StationSearchCopy {
         string id,
         string name,
-        // @Column(name = "power_capacity_kw")
-        double powerCapacityKw,
         ConnectorType connectorType,
         StationStatus operationalStatus,
         boolean isCurrentlyInUse,

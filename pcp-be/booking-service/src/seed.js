@@ -30,7 +30,6 @@ const stations = [
   {
     _id: STATION_1,
     name: "Dortmund Hbf FastCharge",
-    powerCapacityKw: 150,
     connectorType: "CCS",
     operationalStatus: "ACTIVE",
     ownerId: OWNER_ID,
@@ -39,7 +38,6 @@ const stations = [
   {
     _id: STATION_2,
     name: "Phoenix See Charger",
-    powerCapacityKw: 22,
     connectorType: "TYPE2",
     operationalStatus: "ACTIVE",
     ownerId: OWNER_ID,
@@ -48,7 +46,6 @@ const stations = [
   {
     _id: STATION_3,
     name: "FH Dortmund Campus Point",
-    powerCapacityKw: 50,
     connectorType: "CHADEMO",
     operationalStatus: "MAINTENANCE",
     ownerId: OWNER_ID,

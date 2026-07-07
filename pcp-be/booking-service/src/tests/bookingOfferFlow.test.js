@@ -40,7 +40,6 @@ const createOfferFixture = ({ offerId, stationId, amount = 12.5 }) => {
 const createStation = async (name = "Flow Station") => {
   const stationRes = await request(app).post("/api/stations").send({
     name,
-    powerCapacityKw: 50,
     connectorType: "CCS",
     operationalStatus: "ACTIVE",
     ownerId: "650000000000000000000001",
