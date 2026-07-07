@@ -53,6 +53,16 @@ export const findById = async (id) => {
   return payment;
 };
 
+export const findByUserId = async (id) => {
+  const payment = await Payment.find({ userId: id });
+
+  if (!payment) {
+    throw new Error("Payment not found");
+  }
+
+  return payment;
+};
+
 export const update = async (id, paymentData) => {
   const payment = await Payment.findByIdAndUpdate(id, paymentData, {
     new: true,

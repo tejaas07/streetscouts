@@ -1,6 +1,40 @@
 const AUTH_STORAGE_KEY = "pcp_auth";
 const LEGACY_TOKEN_KEY = "token";
 
+const writeSession = (session) => {
+  if (typeof window === "undefined") return session;
+
+  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+
+  if (session.token) {
+    localStorage.setItem(LEGACY_TOKEN_KEY, session.token);
+  }
+
+  return session;
+};
+
+export const persistAuthSession = (response, fallbackRole) => {
+  return writeSession(buildAuthSession(response, fallbackRole));
+};
+
+export const updateStoredUser = (user) => {
+  const session = getStoredAuthSession();
+
+  if (!session) return null;
+
+  return writeSession({
+    ...session,
+    user,
+  });
+};
+
+export const clearAuthSession = () => {
+  if (typeof window === "undefined") return;
+
+  localStorage.removeItem(AUTH_STORAGE_KEY);
+  localStorage.removeItem(LEGACY_TOKEN_KEY);
+};
+
 const decodeJwtPayload = (token) => {
   if (!token || typeof token !== "string") return null;
 
@@ -57,22 +91,6 @@ export const buildAuthSession = (response, fallbackRole) => {
   };
 };
 
-export const persistAuthSession = (response, fallbackRole) => {
-  const session = buildAuthSession(response, fallbackRole);
-
-  if (typeof window === "undefined") {
-    return session;
-  }
-
-  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
-
-  if (session.token) {
-    localStorage.setItem(LEGACY_TOKEN_KEY, session.token);
-  }
-
-  return session;
-};
-
 export const getStoredAuthSession = () => {
   if (typeof window === "undefined") return null;
 
@@ -98,4 +116,8 @@ export const getStoredAuthSession = () => {
 export const getStoredUserId = () => {
   const session = getStoredAuthSession();
   return session?.user?.id ?? "";
+};
+
+export const logout = () => {
+  clearAuthSession();
 };

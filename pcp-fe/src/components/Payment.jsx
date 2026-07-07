@@ -20,10 +20,17 @@ import useSWR from "swr";
 
 import { env } from "@/lib/env";
 import { fetcher } from "@/lib/fetcher";
+import { getStoredAuthSession } from "@/lib/authSession";
 
 const PaymentTable = () => {
+  const session = typeof window !== "undefined" ? getStoredAuthSession() : null;
+
+  const user = session?.user;
+
+  console.log(user);
+
   const { data, error, isLoading } = useSWR(
-    `${env.PAYMENT_SERVICE_URL}/payments`,
+    `${env.PAYMENT_SERVICE_URL}/payments/user/${user.id}`,
     fetcher,
   );
 
