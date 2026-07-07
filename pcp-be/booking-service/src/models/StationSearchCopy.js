@@ -12,7 +12,6 @@ const locationSchema = new mongoose.Schema(
 const stationSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
-    powerCapacityKw: { type: Number, required: true, min: 0 },
     connectorType: {
       type: String,
       enum: ["TYPE2", "CCS", "CHADEMO", "OTHER"],

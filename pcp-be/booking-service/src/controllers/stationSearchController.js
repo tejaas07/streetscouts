@@ -19,6 +19,37 @@ const offerStatusToSlotStatus = (status) => {
   return "EXPIRED";
 };
 
+const CONNECTOR_TYPE_MAP = {
+  Type_1: "OTHER",
+  Type_2: "TYPE2",
+  CCS: "CCS",
+  CHAdeMO: "CHADEMO",
+  TYPE2: "TYPE2",
+  CHADEMO: "CHADEMO",
+  OTHER: "OTHER",
+};
+
+const OPERATIONAL_STATUS_MAP = {
+  AVAILABLE: "ACTIVE",
+  ACTIVE: "ACTIVE",
+  OUT_OF_ORDER: "INACTIVE",
+  INACTIVE: "INACTIVE",
+  MAINTENANCE: "MAINTENANCE",
+};
+
+const toStationSearchCopyPayload = (input) => ({
+  name: input.name,
+  connectorType: CONNECTOR_TYPE_MAP[input.connectorType] ?? "OTHER",
+  operationalStatus: OPERATIONAL_STATUS_MAP[input.operationalStatus] ?? "ACTIVE",
+  isCurrentlyInUse: Boolean(input.isCurrentlyInUse ?? input.inUse ?? false),
+  ownerId: input.ownerId,
+  location: {
+    address: input.location?.address,
+    latitude: input.location?.latitude ?? input.location?.lat,
+    longitude: input.location?.longitude ?? input.location?.lng,
+  },
+});
+
 const slotProjectionFromOffer = (offer) => ({
   _id: offer._id,
   stationId: offer.stationId,
@@ -203,6 +234,34 @@ export const deleteStationSearchCopy = async (req, res) => {
     if (!station) {
       return res.status(404).json({ message: "Station search copy not found" });
     }
+    res.status(200).json({ message: "Station search copy deleted" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const syncStationSearchCopy = async (req, res) => {
+  try {
+    const station = await StationSearchCopy.findByIdAndUpdate(
+      req.params.id,
+      toStationSearchCopyPayload(req.body),
+      {
+        new: true,
+        runValidators: true,
+        upsert: true,
+        setDefaultsOnInsert: true,
+      }
+    );
+
+    res.status(200).json(station);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+};
+
+export const removeSyncedStationSearchCopy = async (req, res) => {
+  try {
+    await StationSearchCopy.findByIdAndDelete(req.params.id);
     res.status(200).json({ message: "Station search copy deleted" });
   } catch (error) {
     res.status(500).json({ message: error.message });

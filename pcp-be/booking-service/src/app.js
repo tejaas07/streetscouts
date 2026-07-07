@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 
 import stationRoutes from "./routes/stationRoutes.js";
+import stationSearchSyncRoutes from "./routes/stationSearchSyncRoutes.js";
 import bookingRoutes from "./routes/bookingRoutes.js";
 
 const app = express();
@@ -15,6 +16,7 @@ app.get("/", (_req, res) => {
 });
 
 app.use("/api/stations", stationRoutes);
+app.use("/api/internal/station-search-copies", stationSearchSyncRoutes);
 app.use("/api/bookings", bookingRoutes);
 
 export default app;

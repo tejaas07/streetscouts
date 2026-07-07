@@ -12,7 +12,6 @@ let offerFixtures = [];
 
 const createStationPayload = () => ({
   name: "Test Station",
-  powerCapacityKw: 50,
   connectorType: "TYPE2",
   operationalStatus: "ACTIVE",
   ownerId: "owner-123",
@@ -100,6 +99,39 @@ describe("Booking Service API (in-memory MongoDB)", () => {
     const res = await request(app).get("/");
     expect(res.status).to.equal(200);
     expect(res.body).to.have.property("success", true);
+  });
+
+  it("syncs a station search copy from charging-station shaped data", async () => {
+    const stationId = new mongoose.Types.ObjectId().toString();
+
+    const syncRes = await request(app)
+      .put(`/api/internal/station-search-copies/${stationId}`)
+      .send({
+        name: "Synced Station",
+        connectorType: "Type_2",
+        operationalStatus: "AVAILABLE",
+        inUse: true,
+        ownerId: "owner-123",
+        location: {
+          address: "Synced Street 1",
+          lat: 51.5175,
+          lng: 7.459,
+        },
+      });
+
+    expect(syncRes.status).to.equal(200);
+    expect(syncRes.body).to.include({
+      _id: stationId,
+      name: "Synced Station",
+      connectorType: "TYPE2",
+      operationalStatus: "ACTIVE",
+      isCurrentlyInUse: true,
+    });
+    expect(syncRes.body.location).to.include({
+      address: "Synced Street 1",
+      latitude: 51.5175,
+      longitude: 7.459,
+    });
   });
 
   it("creates a station search copy, finds offer-backed availability, and books it", async () => {
