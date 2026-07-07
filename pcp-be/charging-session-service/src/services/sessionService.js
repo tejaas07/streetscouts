@@ -37,6 +37,8 @@ export const startSession = async (bookingId, stationId, userId) => {
   return sessionRepository.create({ bookingId, stationId, userId });
 };
 
+export const listSessions = (filters) => sessionRepository.findAll(filters);
+
 export const endSession = (sessionId) =>
   stopSession(sessionId, SessionStatus.COMPLETED);
 
