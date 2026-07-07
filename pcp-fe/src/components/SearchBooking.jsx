@@ -166,7 +166,7 @@ export function SearchBooking() {
     }
   };
 
-  const createBooking = async (slotId) => {
+  const createBooking = async (slot) => {
     setMessage("");
 
     if (!form.userId) {
@@ -174,11 +174,12 @@ export function SearchBooking() {
       return;
     }
 
+    const slotId = slot._id;
     try {
       const response = await fetch(apiUrl("/bookings"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slotId, userId: form.userId }),
+        body: JSON.stringify({ slotId, offerId: slot.offerId, userId: form.userId }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -390,7 +391,7 @@ export function SearchBooking() {
                 onClick={() => {
                   setSelectedStation(station);
                   setSelectedSlot(slot);
-                  createBooking(slot._id);
+                  createBooking(slot);
                 }}
                 className="group rounded-3xl border border-border bg-slate-50 p-3 text-left transition hover:border-primary hover:bg-primary/10"
               >
@@ -455,7 +456,7 @@ export function SearchBooking() {
                   >
                     View on Map
                   </Button>
-                  <Button onClick={() => createBooking(slot._id)}>
+                  <Button onClick={() => createBooking(slot)}>
                     Book Slot
                   </Button>
                 </div>
@@ -578,8 +579,7 @@ export function SearchBooking() {
                       </p>
                     ) : null}
                   </div>
-                  {booking.bookingStatus === "PENDING_PAYMENT" ||
-                  booking.bookingStatus === "CONFIRMED" ? (
+                  {booking.bookingStatus === "PENDING_PAYMENT" ? (
                     <Button
                       variant="outline"
                       onClick={() => cancelBooking(booking._id)}
