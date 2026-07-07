@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import useSWR from "swr";
+import RoleGuard from "@/components/RoleGuard";
 import dayjs from "dayjs";
 import { BatteryCharging, Square, Ban, ArrowLeft, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
@@ -38,12 +39,9 @@ const STATUS_ICON = {
 const formatDateTime = (value) =>
   value ? dayjs(value).format("DD MMM YYYY, HH:mm:ss") : "—";
 
-const shortId = (id) =>
-  id ? `${String(id).slice(0, 8)}…${String(id).slice(-6)}` : "—";
-
 const Row = ({ label, value }) => (
   <div className="flex items-start justify-between gap-4 py-3 border-b last:border-0">
-    <span className="text-sm text-muted-foreground min-w-[140px]">{label}</span>
+    <span className="text-sm text-muted-foreground min-w-35">{label}</span>
     <span className="text-sm font-medium text-right break-all">{value ?? "—"}</span>
   </div>
 );
@@ -89,6 +87,7 @@ export default function SessionDetailPage() {
   const StatusIcon = session ? (STATUS_ICON[session.status] ?? BatteryCharging) : null;
 
   return (
+    <RoleGuard allowedRoles={["DRIVER"]}>
     <main className="w-full flex-1 p-6 md:p-8">
       <div className="mx-auto w-full max-w-3xl space-y-6">
         <div className="flex items-center gap-3">
@@ -225,5 +224,6 @@ export default function SessionDetailPage() {
         )}
       </div>
     </main>
+    </RoleGuard>
   );
 }

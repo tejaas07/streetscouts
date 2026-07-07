@@ -91,7 +91,11 @@ const DashboardSidebar = () => {
         <SidebarGroup>
           <SidebarGroupLabel>Label</SidebarGroupLabel>
           <SidebarMenu>
-            {SidebarData.map((item) => {
+            {SidebarData.filter(
+              (item) =>
+                !item.roles ||
+                item.roles.some((r) => user?.roles?.includes(r))
+            ).map((item) => {
               const EntityIcon = item.icon;
               return (
                 <Collapsible
