@@ -211,20 +211,11 @@ function New-BookingStation {
     [string]$ConnectorType,
     [double]$Latitude,
     [double]$Longitude,
-<<<<<<< HEAD
-    [int]$PowerCapacityKw = 50,
     [string]$StationId = $null
   )
 
   $body = @{
-=======
-    [int]$PowerCapacityKw = 50
-  )
-
-  return Invoke-JsonRequest -Method "POST" -Uri "$bookingBase/stations" -Name "Create booking station $Name" -Body @{
->>>>>>> 89f015c (End to End test booking Flows)
     name = $Name
-    powerCapacityKw = $PowerCapacityKw
     connectorType = $ConnectorType
     operationalStatus = "ACTIVE"
     ownerId = $OwnerId
@@ -234,15 +225,12 @@ function New-BookingStation {
       longitude = $Longitude
     }
   }
-<<<<<<< HEAD
 
   if ($StationId) {
     $body._id = $StationId
   }
 
   return Invoke-JsonRequest -Method "POST" -Uri "$bookingBase/stations" -Name "Create booking station $Name" -Body $body
-=======
->>>>>>> 89f015c (End to End test booking Flows)
 }
 
 function New-BookingSlot {
@@ -392,7 +380,6 @@ function New-OfferBackedAvailability {
     [string]$ConnectorType,
     [double]$Latitude,
     [double]$Longitude,
-    [int]$PowerCapacityKw,
     [datetime]$StartTime,
     [datetime]$EndTime,
     [double]$Amount
@@ -411,7 +398,6 @@ function New-OfferBackedAvailability {
     -ConnectorType $ConnectorType `
     -Latitude $Latitude `
     -Longitude $Longitude `
-    -PowerCapacityKw $PowerCapacityKw `
     -StationId $sourceStation._id
 
   $offer = New-Offer `
@@ -519,7 +505,7 @@ Run-Step -Name "Health checks" -Action {
 $paymentFlow = Run-Step -Name "Payment confirm flow" -Action {
   $from = (Get-Date).AddHours(1)
   $to = (Get-Date).AddHours(2)
-  $availabilitySetup = New-OfferBackedAvailability -Name "Payment Flow Station" -OwnerId "650000000000000000000001" -ConnectorType "CCS" -Latitude 52.52 -Longitude 13.405 -PowerCapacityKw 50 -StartTime $from -EndTime $to -Amount 20
+  $availabilitySetup = New-OfferBackedAvailability -Name "Payment Flow Station" -OwnerId "650000000000000000000001" -ConnectorType "CCS" -Latitude 52.52 -Longitude 13.405 -StartTime $from -EndTime $to -Amount 20
   $station = $availabilitySetup.bookingStation
   $slot = $availabilitySetup.slot
   $availability = Get-Availability -From $from -To $to -ConnectorType "CCS" -Latitude 52.52 -Longitude 13.405 -RadiusKm 10
@@ -575,7 +561,7 @@ Run-Step -Name "Booking list queries" -Action {
 Run-Step -Name "Direct confirm flow" -Action {
   $from = (Get-Date).AddHours(3)
   $to = (Get-Date).AddHours(4)
-  $availabilitySetup = New-OfferBackedAvailability -Name "Direct Confirm Station" -OwnerId "650000000000000000000003" -ConnectorType "TYPE2" -Latitude 53.55 -Longitude 10.0 -PowerCapacityKw 22 -StartTime $from -EndTime $to -Amount 15
+  $availabilitySetup = New-OfferBackedAvailability -Name "Direct Confirm Station" -OwnerId "650000000000000000000003" -ConnectorType "TYPE2" -Latitude 53.55 -Longitude 10.0 -StartTime $from -EndTime $to -Amount 15
   $station = $availabilitySetup.bookingStation
   $slot = $availabilitySetup.slot
   $booking = New-Booking -SlotId $slot._id -UserId "650000000000000000000004"
@@ -597,7 +583,7 @@ Run-Step -Name "Direct confirm flow" -Action {
 Run-Step -Name "Cancel flow" -Action {
   $from = (Get-Date).AddHours(5)
   $to = (Get-Date).AddHours(6)
-  $availabilitySetup = New-OfferBackedAvailability -Name "Cancel Flow Station" -OwnerId "650000000000000000000005" -ConnectorType "TYPE2" -Latitude 48.13 -Longitude 11.58 -PowerCapacityKw 11 -StartTime $from -EndTime $to -Amount 18
+  $availabilitySetup = New-OfferBackedAvailability -Name "Cancel Flow Station" -OwnerId "650000000000000000000005" -ConnectorType "TYPE2" -Latitude 48.13 -Longitude 11.58 -StartTime $from -EndTime $to -Amount 18
   $station = $availabilitySetup.bookingStation
   $slot = $availabilitySetup.slot
   $booking = New-Booking -SlotId $slot._id -UserId "650000000000000000000006"
@@ -618,7 +604,7 @@ Run-Step -Name "Cancel flow" -Action {
 Run-Step -Name "Duplicate booking protection" -Action {
   $from = (Get-Date).AddHours(7)
   $to = (Get-Date).AddHours(8)
-  $availabilitySetup = New-OfferBackedAvailability -Name "Duplicate Flow Station" -OwnerId "650000000000000000000007" -ConnectorType "CCS" -Latitude 50.94 -Longitude 6.96 -PowerCapacityKw 43 -StartTime $from -EndTime $to -Amount 25
+  $availabilitySetup = New-OfferBackedAvailability -Name "Duplicate Flow Station" -OwnerId "650000000000000000000007" -ConnectorType "CCS" -Latitude 50.94 -Longitude 6.96 -StartTime $from -EndTime $to -Amount 25
   $station = $availabilitySetup.bookingStation
   $slot = $availabilitySetup.slot
   $firstBooking = New-Booking -SlotId $slot._id -UserId "650000000000000000000008"
@@ -651,11 +637,7 @@ Run-Step -Name "Offer hold and confirm flow" -Action {
   $offerEnd = (Get-Date).AddHours(10)
   $offer = New-Offer -StationId $stationSvcStation._id -OwnerId $ownerId -StartTime $offerStart -EndTime $offerEnd -Amount 30
 
-<<<<<<< HEAD
-  $bookingStation = New-BookingStation -Name "Offer Booking Station" -OwnerId $ownerId -ConnectorType "CCS" -Latitude 50.11 -Longitude 8.68 -PowerCapacityKw 120 -StationId $stationSvcStation._id
-=======
-  $bookingStation = New-BookingStation -Name "Offer Booking Station" -OwnerId $ownerId -ConnectorType "CCS" -Latitude 50.11 -Longitude 8.68 -PowerCapacityKw 120
->>>>>>> 89f015c (End to End test booking Flows)
+  $bookingStation = New-BookingStation -Name "Offer Booking Station" -OwnerId $ownerId -ConnectorType "CCS" -Latitude 50.11 -Longitude 8.68 -StationId $stationSvcStation._id
   $slot = New-BookingSlot -StationId $bookingStation._id -StartTime $offerStart -EndTime $offerEnd -OfferedPrice 30 -OfferId $offer._id
   $booking = New-Booking -SlotId $slot._id -UserId "650000000000000000000011"
   $heldOffer = Get-Offer -OfferId $offer._id
@@ -684,7 +666,7 @@ Run-Step -Name "Offer hold and cancel release flow" -Action {
   $offerEnd = (Get-Date).AddHours(12)
   $offer = New-Offer -StationId $stationSvcStation._id -OwnerId $ownerId -StartTime $offerStart -EndTime $offerEnd -Amount 35
 
-  $bookingStation = New-BookingStation -Name "Offer Cancel Booking Station" -OwnerId $ownerId -ConnectorType "CCS" -Latitude 51.22 -Longitude 6.78 -PowerCapacityKw 100
+  $bookingStation = New-BookingStation -Name "Offer Cancel Booking Station" -OwnerId $ownerId -ConnectorType "CCS" -Latitude 51.22 -Longitude 6.78
   $slot = New-BookingSlot -StationId $bookingStation._id -StartTime $offerStart -EndTime $offerEnd -OfferedPrice 35 -OfferId $offer._id
   $booking = New-Booking -SlotId $slot._id -UserId "650000000000000000000013"
   $heldOffer = Get-Offer -OfferId $offer._id
