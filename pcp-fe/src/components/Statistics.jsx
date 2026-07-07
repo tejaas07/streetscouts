@@ -83,26 +83,47 @@ function StatCard({ icon: Icon, label, value, hint }) {
 
 function MonthlyRevenueChart({ data }) {
   const max = Math.max(...data.map((point) => point.revenue), 1);
+  const BAR_AREA_HEIGHT = 180; // px – fixed height for the bar area
   return (
-    <div className="flex h-56 items-end gap-4 pt-6">
-      {data.map((point) => (
-        <div key={point.key} className="flex flex-1 flex-col items-center gap-2">
-          <span className="text-xs font-medium text-foreground">
-            {point.revenue > 0 ? formatCurrency(point.revenue) : ""}
-          </span>
-          <div
-            className="w-full rounded-t-md bg-primary/80 transition-all hover:bg-primary"
-            style={{
-              height: `${Math.max(
-                (point.revenue / max) * 100,
-                point.revenue > 0 ? 6 : 2
-              )}%`,
-            }}
-            title={`${point.label}: ${formatCurrency(point.revenue)}`}
-          />
-          <span className="text-xs text-muted-foreground">{point.label}</span>
-        </div>
-      ))}
+    <div className="space-y-2 pt-2">
+      {/* Value labels row */}
+      <div className="flex gap-3">
+        {data.map((point) => (
+          <div key={`label-${point.key}`} className="flex-1 text-center">
+            <span className="text-xs font-medium text-foreground">
+              {point.revenue > 0 ? formatCurrency(point.revenue) : "\u00A0"}
+            </span>
+          </div>
+        ))}
+      </div>
+      {/* Bar area with fixed pixel height */}
+      <div
+        className="flex items-end gap-3"
+        style={{ height: `${BAR_AREA_HEIGHT}px` }}
+      >
+        {data.map((point) => {
+          const barHeight = Math.max(
+            (point.revenue / max) * BAR_AREA_HEIGHT,
+            point.revenue > 0 ? 12 : 4
+          );
+          return (
+            <div
+              key={point.key}
+              className="flex-1 rounded-t-md bg-primary/80 transition-all hover:bg-primary cursor-pointer"
+              style={{ height: `${barHeight}px` }}
+              title={`${point.label}: ${formatCurrency(point.revenue)}`}
+            />
+          );
+        })}
+      </div>
+      {/* Month labels row */}
+      <div className="flex gap-3">
+        {data.map((point) => (
+          <div key={`month-${point.key}`} className="flex-1 text-center">
+            <span className="text-xs text-muted-foreground">{point.label}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
