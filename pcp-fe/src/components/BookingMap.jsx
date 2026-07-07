@@ -67,7 +67,7 @@ export function BookingMap({
           Open in OpenStreetMap
         </a>
       </div>
-      <div className="h-[360px] w-full border-t border-border bg-slate-100">
+      <div className="h-[360px] w-full border-t border-border bg-muted">
         <iframe
           title={title}
           src={embedUrl}

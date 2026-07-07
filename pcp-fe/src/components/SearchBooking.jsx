@@ -5,12 +5,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { BookingMap } from "@/components/BookingMap";
 import { getStoredAuthSession, getStoredUserId } from "@/lib/authSession";
 
@@ -21,13 +33,21 @@ const apiUrl = (path) => `${API_BASE.replace(/\/$/, "")}${path}`;
 const toArray = (value) =>
   Array.isArray(value) ? value : value ? [value] : [];
 const formatSlotPrice = (slot) =>
-  `EUR ${Number(slot?.offeredPrice ?? 0).toFixed(2)}`;
+  `€${Number(slot?.offeredPrice ?? slot?.agreedPrice ?? 0).toFixed(2)}`;
 const formatSlotTimeRange = (slot, localeOptions) =>
-  `${new Date(slot.startTime).toLocaleString(undefined, localeOptions)} to ${new Date(
+  `${new Date(slot.startTime).toLocaleString(undefined, localeOptions)} – ${new Date(
     slot.endTime,
   ).toLocaleString(undefined, localeOptions)}`;
-const formatOfferLink = (offerId) =>
-  offerId ? `Linked offer: ${offerId}` : "No linked offer";
+
+const shortId = (id) =>
+  id ? `${String(id).slice(0, 6)}…${String(id).slice(-4)}` : "—";
+
+const STATUS_VARIANT = {
+  CONFIRMED: "default",
+  COMPLETED: "secondary",
+  CANCELLED: "destructive",
+  PENDING_PAYMENT: "outline",
+};
 
 export function SearchBooking() {
   const router = useRouter();
@@ -70,7 +90,12 @@ export function SearchBooking() {
       );
       const data = await response.json();
       if (response.ok) {
-        setBookings(toArray(data));
+        const items = toArray(data);
+        // Sort newest first
+        items.sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        );
+        setBookings(items);
       }
     } catch (error) {
       console.warn("Failed to load bookings", error);
@@ -218,146 +243,149 @@ export function SearchBooking() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-6 py-10">
-      <div className="mb-8 flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold">
-            Search and Book Charging Stations
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Search available stations, explore them on the map, then reserve an
-            availability slot.
-          </p>
-          {session?.user?.email ? (
-            <p className="mt-2 text-sm text-muted-foreground">
-              Signed in as {session.user.email}
+    <main className="w-full flex-1 p-6 md:p-8">
+      <div className="mx-auto w-full max-w-6xl space-y-6">
+        {/* Page header */}
+        <header className="flex items-center justify-between">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Search &amp; Book Charging Stations
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Find available stations nearby, explore them on the map, then
+              reserve a slot.
+              {session?.user?.email ? (
+                <> · Signed in as <span className="font-medium text-foreground">{session.user.email}</span></>
+              ) : null}
             </p>
-          ) : null}
-        </div>
-        <Link
-          href="/dashboard"
-          className="text-sm text-primary hover:underline"
-        >
-          Back to dashboard
-        </Link>
-      </div>
+          </div>
+          <Link
+            href="/dashboard"
+            className="text-sm text-primary hover:underline"
+          >
+            Back to dashboard
+          </Link>
+        </header>
 
-      <form
-        onSubmit={searchAvailability}
-        className="grid gap-6 rounded-3xl border border-border bg-background p-6 shadow-sm"
-      >
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor="userId">User ID</FieldLabel>
-            <Input
-              id="userId"
-              name="userId"
-              type="text"
-              value={form.userId}
-              onChange={handleChange}
-              placeholder="Enter your user ID"
-              required
-            />
-            <FieldDescription>
-              If you signed in, your user ID is prefilled automatically.
-            </FieldDescription>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="from">From</FieldLabel>
-            <Input
-              id="from"
-              name="from"
-              type="datetime-local"
-              value={form.from}
-              onChange={handleChange}
-              required
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="to">To</FieldLabel>
-            <Input
-              id="to"
-              name="to"
-              type="datetime-local"
-              value={form.to}
-              onChange={handleChange}
-              required
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="connectorType">Connector Type</FieldLabel>
-            <select
-              id="connectorType"
-              name="connectorType"
-              value={form.connectorType}
-              onChange={handleChange}
-              className="h-8 w-full rounded-lg border border-input bg-transparent px-2 text-base outline-none"
-            >
-              <option value="TYPE2">TYPE2</option>
-              <option value="CCS">CCS</option>
-              <option value="CHADEMO">CHADEMO</option>
-              <option value="OTHER">OTHER</option>
-            </select>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="latitude">Latitude</FieldLabel>
-            <Input
-              id="latitude"
-              name="latitude"
-              type="number"
-              step="0.000001"
-              value={form.latitude}
-              onChange={handleChange}
-              required
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="longitude">Longitude</FieldLabel>
-            <Input
-              id="longitude"
-              name="longitude"
-              type="number"
-              step="0.000001"
-              value={form.longitude}
-              onChange={handleChange}
-              required
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="radiusKm">Search radius (km)</FieldLabel>
-            <Input
-              id="radiusKm"
-              name="radiusKm"
-              type="number"
-              step="1"
-              min="1"
-              value={form.radiusKm}
-              onChange={handleChange}
-              required
-            />
-          </Field>
-        </FieldGroup>
+        {/* Search form card */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Search availability</CardTitle>
+            <CardDescription>
+              Set your time window, connector type, and location to find open
+              charging slots.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={searchAvailability} className="space-y-6">
+              {/* Row 1: From / To / Connector */}
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="space-y-2">
+                  <Label htmlFor="from">From</Label>
+                  <Input
+                    id="from"
+                    name="from"
+                    type="datetime-local"
+                    value={form.from}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="to">To</Label>
+                  <Input
+                    id="to"
+                    name="to"
+                    type="datetime-local"
+                    value={form.to}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="connectorType">Connector Type</Label>
+                  <select
+                    id="connectorType"
+                    name="connectorType"
+                    value={form.connectorType}
+                    onChange={handleChange}
+                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    <option value="TYPE2">TYPE2</option>
+                    <option value="CCS">CCS</option>
+                    <option value="CHADEMO">CHADEMO</option>
+                    <option value="OTHER">OTHER</option>
+                  </select>
+                </div>
+              </div>
 
-        <div className="flex justify-end">
-          <Button type="submit" variant="default">
-            {loading ? "Searching..." : "Search Availability"}
-          </Button>
-        </div>
-      </form>
+              {/* Row 2: Lat / Lng / Radius */}
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="space-y-2">
+                  <Label htmlFor="latitude">Latitude</Label>
+                  <Input
+                    id="latitude"
+                    name="latitude"
+                    type="number"
+                    step="0.000001"
+                    value={form.latitude}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="longitude">Longitude</Label>
+                  <Input
+                    id="longitude"
+                    name="longitude"
+                    type="number"
+                    step="0.000001"
+                    value={form.longitude}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="radiusKm">Search radius (km)</Label>
+                  <Input
+                    id="radiusKm"
+                    name="radiusKm"
+                    type="number"
+                    step="1"
+                    min="1"
+                    value={form.radiusKm}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+              </div>
 
-      {message ? (
-        <div className="mt-6 rounded-2xl border border-border bg-muted px-4 py-3 text-sm text-foreground">
-          {message}
-        </div>
-      ) : null}
+              {/* Hidden user ID (auto-set from session) */}
+              <input type="hidden" name="userId" value={form.userId} />
 
-      <div className="mt-6">
+              <div className="flex justify-end">
+                <Button type="submit" disabled={loading}>
+                  {loading ? "Searching…" : "Search Availability"}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* Status message */}
+        {message ? (
+          <div className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground">
+            {message}
+          </div>
+        ) : null}
+
+        {/* Map */}
         <BookingMap
           title={selectedStation ? selectedStation.name : "Search area"}
           subtitle={
             selectedStation
-              ? `${selectedStation.location.address} • ${selectedStation.connectorType}`
-              : `Showing available stations within ${form.radiusKm} km of ${form.latitude}, ${form.longitude}`
+              ? `${selectedStation.location.address} · ${selectedStation.connectorType}`
+              : `Stations within ${form.radiusKm} km of ${form.latitude}, ${form.longitude}`
           }
           centerLatitude={Number(form.latitude)}
           centerLongitude={Number(form.longitude)}
@@ -365,238 +393,275 @@ export function SearchBooking() {
           markerLatitude={selectedStation?.location?.latitude}
           markerLongitude={selectedStation?.location?.longitude}
         />
-      </div>
 
-      <div className="mt-6 rounded-3xl border border-border bg-background p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-semibold">Nearby slots</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Nearby charging slots are shown by default. Click one to focus it
-              on the map and book it.
-            </p>
-          </div>
-        </div>
-
-        {featuredLoading ? (
-          <div className="rounded-3xl border border-dashed border-border bg-muted p-6 text-sm text-muted-foreground">
-            Loading nearby slots...
-          </div>
-        ) : featuredSlots.length > 0 ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {featuredSlots.map(({ station, slot }) => (
-              <button
-                key={slot._id}
-                type="button"
-                onClick={() => {
-                  setSelectedStation(station);
-                  setSelectedSlot(slot);
-                  createBooking(slot);
-                }}
-                className="group rounded-3xl border border-border bg-slate-50 p-3 text-left transition hover:border-primary hover:bg-primary/10"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-white shadow-sm">
-                    EV
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">
-                      {station.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {station.location.address}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-3 grid gap-2 text-xs text-muted-foreground">
-                  <p>Connector: {station.connectorType}</p>
-                  <p>
-                    {formatSlotTimeRange(slot, {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </p>
-                  <p>{formatSlotPrice(slot)}</p>
-                  {slot.offerId ? <p>{formatOfferLink(slot.offerId)}</p> : null}
-                </div>
-                <div className="mt-4 text-sm font-semibold text-primary group-hover:text-primary/90">
-                  Book now
-                </div>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-3xl border border-dashed border-border bg-muted p-6 text-sm text-muted-foreground">
-            No nearby slots found for the selected default location.
-          </div>
-        )}
-      </div>
-
-      <div className="mt-8 grid gap-6">
-        {results.length > 0 ? (
-          results.map(({ station, slot }) => (
-            <div
-              key={slot._id}
-              className="rounded-3xl border border-border bg-background p-6 shadow-sm"
-            >
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-semibold">{station.name}</h2>
-                  <p className="text-sm text-muted-foreground">
-                    {station.location.address}
-                  </p>
-                </div>
-                <div className="flex gap-3">
-                  <Button
-                    variant="outline"
+        {/* Nearby slots */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Nearby slots</CardTitle>
+            <CardDescription>
+              Nearby charging slots are shown by default. Click one to view it on
+              the map and book it.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {featuredLoading ? (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-36 w-full rounded-xl" />
+                ))}
+              </div>
+            ) : featuredSlots.length > 0 ? (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {featuredSlots.map(({ station, slot }) => (
+                  <button
+                    key={slot._id}
+                    type="button"
                     onClick={() => {
                       setSelectedStation(station);
                       setSelectedSlot(slot);
+                      createBooking(slot);
                     }}
+                    className="group rounded-xl border border-border bg-muted p-4 text-left transition hover:border-primary hover:bg-primary/10"
                   >
-                    View on Map
-                  </Button>
-                  <Button onClick={() => createBooking(slot)}>
-                    Book Slot
-                  </Button>
-                </div>
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white shadow-sm">
+                        EV
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-foreground">
+                          {station.name}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {station.location.address}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-3 grid gap-1 text-xs text-muted-foreground">
+                      <p>Connector: {station.connectorType}</p>
+                      <p>
+                        {formatSlotTimeRange(slot, {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </p>
+                      <p>{formatSlotPrice(slot)}</p>
+                    </div>
+                    <div className="mt-3 text-sm font-semibold text-primary group-hover:text-primary/90">
+                      Book now →
+                    </div>
+                  </button>
+                ))}
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl bg-muted p-4">
-                  <p className="text-sm text-muted-foreground">Connector</p>
-                  <p>{station.connectorType}</p>
-                </div>
-                <div className="rounded-2xl bg-muted p-4">
-                  <p className="text-sm text-muted-foreground">Power</p>
-                  <p>{station.powerCapacityKw} kW</p>
-                </div>
-                <div className="rounded-2xl bg-muted p-4">
-                  <p className="text-sm text-muted-foreground">Slot Price</p>
-                  <p>{formatSlotPrice(slot)}</p>
-                </div>
-                <div className="rounded-2xl bg-muted p-4">
-                  <p className="text-sm text-muted-foreground">Available</p>
-                  <p>{formatSlotTimeRange(slot)}</p>
-                </div>
-                <div className="rounded-2xl bg-muted p-4">
-                  <p className="text-sm text-muted-foreground">Offer Link</p>
-                  <p>{formatOfferLink(slot.offerId)}</p>
-                </div>
+            ) : (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                No nearby slots found for the selected location.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Search results */}
+        {results.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Search results</CardTitle>
+              <CardDescription>
+                Stations matching your search criteria. Book a slot or view it on
+                the map.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto rounded-lg border border-border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Station</TableHead>
+                      <TableHead>Address</TableHead>
+                      <TableHead>Connector</TableHead>
+                      <TableHead>Power</TableHead>
+                      <TableHead>Available</TableHead>
+                      <TableHead className="text-right">Price</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {results.map(({ station, slot }) => (
+                      <TableRow key={slot._id}>
+                        <TableCell className="font-medium">
+                          {station.name}
+                        </TableCell>
+                        <TableCell className="text-sm">
+                          {station.location.address}
+                        </TableCell>
+                        <TableCell>{station.connectorType}</TableCell>
+                        <TableCell>{station.powerCapacityKw} kW</TableCell>
+                        <TableCell className="whitespace-nowrap text-sm">
+                          {formatSlotTimeRange(slot, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </TableCell>
+                        <TableCell className="text-right font-medium">
+                          {formatSlotPrice(slot)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setSelectedStation(station);
+                                setSelectedSlot(slot);
+                              }}
+                            >
+                              Map
+                            </Button>
+                            <Button
+                              size="sm"
+                              onClick={() => createBooking(slot)}
+                            >
+                              Book
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </div>
-              <div className="mt-6 rounded-3xl border border-border bg-slate-50 p-4 text-sm text-muted-foreground">
-                <p className="text-sm text-muted-foreground">
-                  Map coordinates:
-                </p>
-                <p>
-                  {station.location.latitude.toFixed(6)},{" "}
-                  {station.location.longitude.toFixed(6)}
-                </p>
-                {selectedSlot?._id === slot._id ? (
-                  <p className="mt-3 font-medium text-foreground">
-                    Highlighted on the map above.
-                  </p>
-                ) : null}
-              </div>
-            </div>
-          ))
-        ) : (
-          <div className="mt-4 rounded-3xl border border-dashed border-border bg-background p-6 text-center text-sm text-muted-foreground">
-            No search results yet.
-          </div>
+            </CardContent>
+          </Card>
         )}
-      </div>
 
-      <div className="mt-8 rounded-3xl border border-border bg-background p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-semibold">My bookings</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Review the bookings created through the booking service and cancel
-              pending or confirmed ones if needed.
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Use refresh to load the latest booking state for the current user.
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            onClick={() => loadBookings(form.userId)}
-            disabled={!form.userId || bookingsLoading}
-          >
-            {bookingsLoading ? "Refreshing..." : "Refresh"}
-          </Button>
-        </div>
-
-        {!form.userId ? (
-          <div className="rounded-3xl border border-dashed border-border bg-muted p-6 text-sm text-muted-foreground">
-            Enter or sign in with a user ID to load your bookings.
-          </div>
-        ) : bookings.length > 0 ? (
-          <div className="grid gap-4">
-            {bookings.map((booking) => (
-              <div
-                key={booking._id}
-                className="rounded-2xl border border-border bg-slate-50 p-4"
+        {/* My bookings */}
+        <Card>
+          <CardHeader className="gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <CardTitle>My bookings</CardTitle>
+                <CardDescription>
+                  Review bookings created through the booking service and cancel
+                  pending ones if needed.
+                </CardDescription>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => loadBookings(form.userId)}
+                disabled={!form.userId || bookingsLoading}
               >
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="grid gap-2 text-sm text-muted-foreground">
-                    <p>
-                      <span className="font-medium text-foreground">
-                        Booking:
-                      </span>{" "}
-                      {booking._id}
-                    </p>
-                    <p>
-                      <span className="font-medium text-foreground">
-                        Status:
-                      </span>{" "}
-                      {booking.bookingStatus}
-                    </p>
-                    <p>
-                      <span className="font-medium text-foreground">Slot:</span>{" "}
-                      {formatSlotTimeRange(booking)}
-                    </p>
-                    <p>
-                      <span className="font-medium text-foreground">
-                        Price:
-                      </span>{" "}
-                      EUR {Number(booking.agreedPrice).toFixed(2)}
-                    </p>
-                    {booking.offerId ? (
-                      <p>
-                        <span className="font-medium text-foreground">
-                          Offer:
-                        </span>{" "}
-                        {booking.offerId}
-                      </p>
-                    ) : null}
-                    {booking.chargingSessionId ? (
-                      <p>
-                        <span className="font-medium text-foreground">
-                          Charging session:
-                        </span>{" "}
-                        {booking.chargingSessionId}
-                      </p>
-                    ) : null}
-                  </div>
-                  {booking.bookingStatus === "PENDING_PAYMENT" ? (
-                    <Button
-                      variant="outline"
-                      onClick={() => cancelBooking(booking._id)}
-                    >
-                      Cancel Booking
-                    </Button>
-                  ) : null}
-                </div>
+                {bookingsLoading ? "Refreshing…" : "Refresh"}
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {!form.userId ? (
+              <p className="py-12 text-center text-sm text-muted-foreground">
+                Sign in to view your bookings.
+              </p>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border border-border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Booking</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Charging window</TableHead>
+                      <TableHead className="text-right">Price</TableHead>
+                      <TableHead>Offer</TableHead>
+                      <TableHead>Session</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {bookingsLoading &&
+                      Array.from({ length: 3 }).map((_, i) => (
+                        <TableRow key={`skel-${i}`}>
+                          {Array.from({ length: 7 }).map((__, c) => (
+                            <TableCell key={c}>
+                              <Skeleton className="h-4 w-full" />
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      ))}
+
+                    {!bookingsLoading && bookings.length === 0 && (
+                      <TableRow>
+                        <TableCell
+                          colSpan={7}
+                          className="py-12 text-center text-sm text-muted-foreground"
+                        >
+                          No bookings found yet.
+                        </TableCell>
+                      </TableRow>
+                    )}
+
+                    {!bookingsLoading &&
+                      bookings.map((booking) => (
+                        <TableRow key={booking._id}>
+                          <TableCell
+                            className="font-mono text-xs"
+                            title={booking._id}
+                          >
+                            {shortId(booking._id)}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={
+                                STATUS_VARIANT[booking.bookingStatus] ??
+                                "outline"
+                              }
+                            >
+                              {booking.bookingStatus}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-sm">
+                            {formatSlotTimeRange(booking, {
+                              day: "2-digit",
+                              month: "short",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </TableCell>
+                          <TableCell className="text-right font-medium">
+                            €{Number(booking.agreedPrice).toFixed(2)}
+                          </TableCell>
+                          <TableCell
+                            className="font-mono text-xs"
+                            title={booking.offerId}
+                          >
+                            {shortId(booking.offerId)}
+                          </TableCell>
+                          <TableCell
+                            className="font-mono text-xs"
+                            title={booking.chargingSessionId}
+                          >
+                            {shortId(booking.chargingSessionId)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {booking.bookingStatus === "PENDING_PAYMENT" ? (
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => cancelBooking(booking._id)}
+                              >
+                                Cancel
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">
+                                —
+                              </span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
               </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-3xl border border-dashed border-border bg-muted p-6 text-sm text-muted-foreground">
-            No bookings found for this user yet.
-          </div>
-        )}
+            )}
+          </CardContent>
+        </Card>
       </div>
-    </div>
+    </main>
   );
 }
