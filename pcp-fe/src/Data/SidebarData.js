@@ -1,5 +1,13 @@
 import { VscEye } from "react-icons/vsc";
-import { ChevronDown, ChevronRight, Plus, Zap, BarChart3 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  Zap,
+  BarChart3,
+  MapPin,
+  Tag,
+} from "lucide-react";
 import {
   LuBox,
   LuFileText,
@@ -13,6 +21,18 @@ import {
 } from "react-icons/lu";
 
 export const SidebarData = [
+  {
+    index: 1,
+    entity: "My Stations",
+    icon: MapPin,
+    url: "/dashboard/stations",
+  },
+  {
+    index: 1,
+    entity: "My Offers",
+    icon: Tag,
+    url: "/dashboard/offers",
+  },
   {
     index: 1,
     entity: "My Booking",
