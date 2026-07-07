@@ -25,9 +25,9 @@ context BookingManagement {
         double longitude
     }
 
-    // @Entity
-    // @Table(name = "slots")
-    structure Slot {
+    // Projection of an AVAILABLE/HELD/BOOKED offer for booking search results.
+    // Offer Management owns the authoritative availability lifecycle.
+    structure SlotProjection {
         string id,
         string stationId,
         string offerId,
@@ -77,14 +77,11 @@ context BookingManagement {
     }
 
     structure SlotRequest {
-        date startTime,
-        date endTime,
-        double offeredPrice,
         string offerId
     }
 
     structure FeaturedSlot {
-        Slot slot,
+        SlotProjection slot,
         Station station
     }
 

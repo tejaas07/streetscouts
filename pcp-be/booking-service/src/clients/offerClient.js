@@ -1,11 +1,9 @@
-// REST client for offer-management-service. Slot creation reads the linked
-// offer as the source of truth for time and price; booking lifecycle actions
-// reserve, confirm, or release that offer as the booking state changes.
+// REST client for offer-management-service. Offer Management is the source of
+// truth for availability time windows, price, and reservation state. Booking
+// Search projects AVAILABLE offers into slot-shaped search results.
 //
-// Resilience for lifecycle writes: an explicit 409 means the offer is genuinely
-// unavailable and the caller must roll back, so we surface
-// OfferUnavailableError. Other write failures are logged and treated as
-// best-effort so a flaky dependency does not block the core booking flow.
+// Lifecycle writes must succeed: Booking should not create or confirm a booking
+// when the authoritative offer cannot be reserved or confirmed.
 
 const REQUEST_TIMEOUT_MS = 3000;
 
@@ -61,8 +59,37 @@ export const getOffer = async (offerId) => {
   }
 };
 
-const post = async (offerId, action, bookingId) => {
-  return withTimeout((signal) =>
+export const listOffers = async (filters = {}) => {
+  const params = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      params.set(key, value);
+    }
+  });
+
+  const suffix = params.toString() ? `?${params.toString()}` : "";
+  try {
+    const res = await withTimeout((signal) =>
+      fetch(`${baseUrl()}/api/offers${suffix}`, { signal })
+    );
+    if (!res.ok) {
+      throw new OfferValidationError(
+        `Could not list offers: offer service returned ${res.status}`,
+        502
+      );
+    }
+    return await res.json();
+  } catch (error) {
+    if (error instanceof OfferValidationError) throw error;
+    throw new OfferValidationError(
+      `Could not list offers: ${error.message}`,
+      502
+    );
+  }
+};
+
+const post = async (offerId, action, bookingId) =>
+  withTimeout((signal) =>
     fetch(`${baseUrl()}/api/offers/${offerId}/${action}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -70,7 +97,6 @@ const post = async (offerId, action, bookingId) => {
       signal,
     })
   );
-};
 
 export const reserveOffer = async (offerId, bookingId) => {
   const res = await post(offerId, "reserve", bookingId);
@@ -78,26 +104,36 @@ export const reserveOffer = async (offerId, bookingId) => {
     throw new OfferUnavailableError(`Offer ${offerId} is not available`);
   }
   if (!res.ok) {
-    console.error(`offer reserve returned ${res.status} — continuing best-effort`);
+    throw new OfferValidationError(
+      `Could not reserve offer ${offerId}: offer service returned ${res.status}`,
+      502
+    );
   }
 };
 
 export const confirmOffer = async (offerId, bookingId) => {
   const res = await post(offerId, "confirm", bookingId);
   if (!res.ok) {
-    console.error(`offer confirm returned ${res.status} for offer ${offerId}`);
+    throw new OfferValidationError(
+      `Could not confirm offer ${offerId}: offer service returned ${res.status}`,
+      res.status === 409 ? 409 : 502
+    );
   }
 };
 
 export const releaseOffer = async (offerId, bookingId) => {
   const res = await post(offerId, "release", bookingId);
   if (!res.ok) {
-    console.error(`offer release returned ${res.status} for offer ${offerId}`);
+    throw new OfferValidationError(
+      `Could not release offer ${offerId}: offer service returned ${res.status}`,
+      res.status === 409 ? 409 : 502
+    );
   }
 };
 
 export default {
   getOffer,
+  listOffers,
   reserveOffer,
   confirmOffer,
   releaseOffer,

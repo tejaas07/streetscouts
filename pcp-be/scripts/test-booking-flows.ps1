@@ -244,15 +244,17 @@ function New-BookingSlot {
     [string]$OfferId = $null
   )
 
-  $body = @{
-    startTime = $StartTime.ToString("o")
-    endTime = $EndTime.ToString("o")
-    offeredPrice = $OfferedPrice
+  if (-not $OfferId) {
+    throw "OfferId is required because availability is managed by Offer Management Service"
   }
 
-  if ($OfferId) {
-    $body.offerId = $OfferId
+  $body = @{
+    offerId = $OfferId
   }
+
+  if ($StartTime) { $body.startTime = $StartTime.ToString("o") }
+  if ($EndTime) { $body.endTime = $EndTime.ToString("o") }
+  if ($OfferedPrice) { $body.offeredPrice = $OfferedPrice }
 
   return Invoke-JsonRequest -Method "POST" -Uri "$bookingBase/stations/$StationId/slots" -Name "Create slot for station $StationId" -Body $body
 }
@@ -338,6 +340,20 @@ function New-ChargingStationServiceStation {
   }
 }
 
+function Convert-ToStationServiceConnectorType {
+  param(
+    [string]$ConnectorType
+  )
+
+  if ($ConnectorType -eq "TYPE2") {
+    return "Type_2"
+  }
+  if ($ConnectorType -eq "CHADEMO") {
+    return "CHAdeMO"
+  }
+  return $ConnectorType
+}
+
 function New-Offer {
   param(
     [string]$StationId,
@@ -356,6 +372,57 @@ function New-Offer {
       amount = $Amount
       currency = "EUR"
     }
+  }
+}
+
+function New-OfferBackedAvailability {
+  param(
+    [string]$Name,
+    [string]$OwnerId,
+    [string]$ConnectorType,
+    [double]$Latitude,
+    [double]$Longitude,
+    [int]$PowerCapacityKw,
+    [datetime]$StartTime,
+    [datetime]$EndTime,
+    [double]$Amount
+  )
+
+  $sourceStation = New-ChargingStationServiceStation `
+    -Name "$Name Source" `
+    -OwnerId $OwnerId `
+    -ConnectorType (Convert-ToStationServiceConnectorType -ConnectorType $ConnectorType) `
+    -Latitude $Latitude `
+    -Longitude $Longitude
+
+  $bookingStation = New-BookingStation `
+    -Name $Name `
+    -OwnerId $OwnerId `
+    -ConnectorType $ConnectorType `
+    -Latitude $Latitude `
+    -Longitude $Longitude `
+    -PowerCapacityKw $PowerCapacityKw `
+    -StationId $sourceStation._id
+
+  $offer = New-Offer `
+    -StationId $sourceStation._id `
+    -OwnerId $OwnerId `
+    -StartTime $StartTime `
+    -EndTime $EndTime `
+    -Amount $Amount
+
+  $slot = New-BookingSlot `
+    -StationId $bookingStation._id `
+    -StartTime $StartTime `
+    -EndTime $EndTime `
+    -OfferedPrice $Amount `
+    -OfferId $offer._id
+
+  return [pscustomobject]@{
+    sourceStation = $sourceStation
+    bookingStation = $bookingStation
+    offer = $offer
+    slot = $slot
   }
 }
 
@@ -440,10 +507,11 @@ Run-Step -Name "Health checks" -Action {
 }
 
 $paymentFlow = Run-Step -Name "Payment confirm flow" -Action {
-  $station = New-BookingStation -Name "Payment Flow Station" -OwnerId "650000000000000000000001" -ConnectorType "CCS" -Latitude 52.52 -Longitude 13.405
   $from = (Get-Date).AddHours(1)
   $to = (Get-Date).AddHours(2)
-  $slot = New-BookingSlot -StationId $station._id -StartTime $from -EndTime $to -OfferedPrice 20
+  $availabilitySetup = New-OfferBackedAvailability -Name "Payment Flow Station" -OwnerId "650000000000000000000001" -ConnectorType "CCS" -Latitude 52.52 -Longitude 13.405 -PowerCapacityKw 50 -StartTime $from -EndTime $to -Amount 20
+  $station = $availabilitySetup.bookingStation
+  $slot = $availabilitySetup.slot
   $availability = Get-Availability -From $from -To $to -ConnectorType "CCS" -Latitude 52.52 -Longitude 13.405 -RadiusKm 10
   $booking = New-Booking -SlotId $slot._id -UserId "650000000000000000000002"
   $payment = New-Payment -UserId "650000000000000000000002" -BookingId $booking._id -Amount 20
@@ -495,8 +563,11 @@ Run-Step -Name "Booking list queries" -Action {
 }
 
 Run-Step -Name "Direct confirm flow" -Action {
-  $station = New-BookingStation -Name "Direct Confirm Station" -OwnerId "650000000000000000000003" -ConnectorType "TYPE2" -Latitude 53.55 -Longitude 10.0 -PowerCapacityKw 22
-  $slot = New-BookingSlot -StationId $station._id -StartTime (Get-Date).AddHours(3) -EndTime (Get-Date).AddHours(4) -OfferedPrice 15
+  $from = (Get-Date).AddHours(3)
+  $to = (Get-Date).AddHours(4)
+  $availabilitySetup = New-OfferBackedAvailability -Name "Direct Confirm Station" -OwnerId "650000000000000000000003" -ConnectorType "TYPE2" -Latitude 53.55 -Longitude 10.0 -PowerCapacityKw 22 -StartTime $from -EndTime $to -Amount 15
+  $station = $availabilitySetup.bookingStation
+  $slot = $availabilitySetup.slot
   $booking = New-Booking -SlotId $slot._id -UserId "650000000000000000000004"
   $confirmed = Confirm-Booking -BookingId $booking._id
   $session = Get-SessionByBooking -BookingId $booking._id
@@ -514,27 +585,32 @@ Run-Step -Name "Direct confirm flow" -Action {
 }
 
 Run-Step -Name "Cancel flow" -Action {
-  $station = New-BookingStation -Name "Cancel Flow Station" -OwnerId "650000000000000000000005" -ConnectorType "TYPE2" -Latitude 48.13 -Longitude 11.58 -PowerCapacityKw 11
-  $slot = New-BookingSlot -StationId $station._id -StartTime (Get-Date).AddHours(5) -EndTime (Get-Date).AddHours(6) -OfferedPrice 18
+  $from = (Get-Date).AddHours(5)
+  $to = (Get-Date).AddHours(6)
+  $availabilitySetup = New-OfferBackedAvailability -Name "Cancel Flow Station" -OwnerId "650000000000000000000005" -ConnectorType "TYPE2" -Latitude 48.13 -Longitude 11.58 -PowerCapacityKw 11 -StartTime $from -EndTime $to -Amount 18
+  $station = $availabilitySetup.bookingStation
+  $slot = $availabilitySetup.slot
   $booking = New-Booking -SlotId $slot._id -UserId "650000000000000000000006"
   $cancelled = Cancel-Booking -BookingId $booking._id
-  $slotList = Invoke-JsonRequest -Method "GET" -Uri "$bookingBase/stations/$($station._id)/slots" -Name "Get slots for station $($station._id)"
-  $slotItem = Get-FirstItem $slotList
+  $releasedOffer = Get-Offer -OfferId $availabilitySetup.offer._id
 
   Assert-True ($cancelled.bookingStatus -eq "CANCELLED") "Booking should be CANCELLED"
-  Assert-True ($slotItem.slotStatus -eq "OPEN") "Cancelled booking should reopen the slot"
+  Assert-True ($releasedOffer.status -eq "AVAILABLE") "Cancelled booking should release the held offer"
 
   return @{
     stationId = $station._id
     slotId = $slot._id
     bookingId = $booking._id
-    slotStatusAfterCancel = $slotItem.slotStatus
+    offerStatusAfterCancel = $releasedOffer.status
   }
 }
 
 Run-Step -Name "Duplicate booking protection" -Action {
-  $station = New-BookingStation -Name "Duplicate Flow Station" -OwnerId "650000000000000000000007" -ConnectorType "CCS" -Latitude 50.94 -Longitude 6.96 -PowerCapacityKw 43
-  $slot = New-BookingSlot -StationId $station._id -StartTime (Get-Date).AddHours(7) -EndTime (Get-Date).AddHours(8) -OfferedPrice 25
+  $from = (Get-Date).AddHours(7)
+  $to = (Get-Date).AddHours(8)
+  $availabilitySetup = New-OfferBackedAvailability -Name "Duplicate Flow Station" -OwnerId "650000000000000000000007" -ConnectorType "CCS" -Latitude 50.94 -Longitude 6.96 -PowerCapacityKw 43 -StartTime $from -EndTime $to -Amount 25
+  $station = $availabilitySetup.bookingStation
+  $slot = $availabilitySetup.slot
   $firstBooking = New-Booking -SlotId $slot._id -UserId "650000000000000000000008"
 
   $failure = $null

@@ -37,11 +37,11 @@ microservice BookingService {
 
         // POST /stations/:id/slots
         createSlot(stationId: string, request: BookingDomain.SlotRequest)
-            : BookingDomain.Slot,
+            : BookingDomain.SlotProjection,
 
         // GET /stations/:id/slots
         getSlotsByStation(stationId: string)
-            : BookingDomain.Slot[]
+            : BookingDomain.SlotProjection[]
     }
 
     interface BookingInterface {
