@@ -47,6 +47,18 @@ export default function Page() {
               Search and Book
             </Link>
           </div>
+
+          <div className="flex flex-col gap-4 rounded-3xl border border-border bg-background p-6 shadow-sm">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div className="text-sm text-muted-foreground">Browse available offers by station and time</div>
+              <Link
+                href="/dashboard/offers"
+                className="inline-flex rounded-lg bg-primary px-4 py-2 text-white hover:bg-primary/90"
+              >
+                Browse Offers
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
 

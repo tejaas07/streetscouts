@@ -10,6 +10,17 @@ const findAll = (filters = {}) => {
   return Offer.find(query).sort({ "timeInterval.startTime": 1 });
 };
 
+const findConflictingActiveOffers = async ({ stationId, startTime, endTime, excludeId = null }) => {
+  const query = {
+    stationId,
+    status: { $in: ["AVAILABLE", "HELD", "BOOKED"] },
+    ...(excludeId ? { _id: { $ne: excludeId } } : {}),
+    $or: [{ "timeInterval.startTime": { $lt: endTime } }, { "timeInterval.endTime": { $gt: startTime } }],
+  };
+
+  return Offer.find(query).sort({ "timeInterval.startTime": 1 });
+};
+
 const create = (payload) => Offer.create(payload);
 
 const updateFields = (id, updateData) =>
@@ -28,6 +39,7 @@ const atomicTransition = async ({ id, fromStatuses, extraMatch = {}, set, unset 
 export default {
   findById,
   findAll,
+  findConflictingActiveOffers,
   create,
   updateFields,
   deleteById,

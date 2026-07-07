@@ -6,9 +6,30 @@ import logger from "../config/logger.js";
 
 const DEFAULT_HOLD_MINUTES = Number(process.env.HOLD_DURATION_MINUTES) || 10;
 
+const assertNoConflictingActiveOffers = async ({ stationId, startTime, endTime, excludeId = null }) => {
+  const conflicts = await offerRepository.findConflictingActiveOffers({
+    stationId,
+    startTime,
+    endTime,
+    excludeId,
+  });
+
+  if (conflicts.length > 0) {
+    throw new ApiError(409, "Offer overlaps with an existing active offer on the same station", {
+      stationId,
+      conflictingOfferId: conflicts[0]._id.toString(),
+    });
+  }
+};
+
 export const createOffer = async (input) => {
   const payload = buildOfferPayload(input);
   await chargingStationClient.stationExists(payload.stationId);
+  await assertNoConflictingActiveOffers({
+    stationId: payload.stationId,
+    startTime: payload.timeInterval.startTime,
+    endTime: payload.timeInterval.endTime,
+  });
 
   const offer = await offerRepository.create(payload);
   logger.info("Created offer", { offerId: offer._id.toString(), stationId: offer.stationId });
@@ -52,6 +73,16 @@ const reclaimIfExpired = async (id) => {
 export const reserveOffer = async (id, { bookingId, holdMinutes }) => {
   if (!bookingId) throw new ApiError(400, "bookingId is required to reserve an offer");
 
+  const current = await offerRepository.findById(id);
+  if (!current) throw new ApiError(404, "Offer not found");
+
+  await assertNoConflictingActiveOffers({
+    stationId: current.stationId,
+    startTime: current.timeInterval.startTime,
+    endTime: current.timeInterval.endTime,
+    excludeId: current._id,
+  });
+
   const heldUntil = new Date(Date.now() + (holdMinutes || DEFAULT_HOLD_MINUTES) * 60000);
 
   let updated = await offerRepository.atomicTransition({
@@ -64,9 +95,6 @@ export const reserveOffer = async (id, { bookingId, holdMinutes }) => {
     logger.info("Offer reserved", { offerId: id, bookingId, heldUntil });
     return updated;
   }
-
-  const current = await offerRepository.findById(id);
-  if (!current) throw new ApiError(404, "Offer not found");
 
   if (current.status === "HELD" && current.heldByBookingId === bookingId) {
     updated = await offerRepository.atomicTransition({

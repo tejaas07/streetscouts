@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 import OfferManagement from "@/components/OfferManagement";
 
 export default function OffersPage() {
@@ -14,4 +15,10 @@ export default function OffersPage() {
       </div>
     </main>
   );
+=======
+import { OffersBrowser } from "@/components/OffersBrowser";
+
+export default function OffersPage() {
+  return <OffersBrowser />;
+>>>>>>> Stashed changes
 }
