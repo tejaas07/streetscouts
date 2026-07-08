@@ -4,13 +4,17 @@ microservice UserService {
 
     interface UserInterface {
 
-        // POST /users/register
-        registerUser(user: UserDomain.RegisterRequest)
-            : UserDomain.User,
+        // POST /users  — register a new user; returns a JWT and the created user
+        createUser(user: UserDomain.RegisterRequest)
+            : UserDomain.AuthResponse,
 
-        // POST /users/login
+        // POST /auth/login  — authenticate; returns a JWT and the user
         loginUser(credentials: UserDomain.LoginRequest)
-            : UserDomain.User,
+            : UserDomain.AuthResponse,
+
+        // GET /users
+        listUsers()
+            : UserDomain.User[],
 
         // GET /users/:id
         getUser(userId: string)
@@ -18,6 +22,10 @@ microservice UserService {
 
         // PUT /users/:id
         updateUser(userId: string, user: UserDomain.User)
+            : UserDomain.User,
+
+        // PUT /users/role/:id  — add a role to the user
+        updateUserRole(userId: string, role: UserDomain.UserRole)
             : UserDomain.User,
 
         // DELETE /users/:id

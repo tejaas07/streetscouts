@@ -15,6 +15,11 @@ app.get("/", (_req, res) => {
   res.json({ success: true, message: "Booking service is running" });
 });
 
+// Health endpoint used by Consul's service check.
+app.get("/health", (_req, res) => {
+  res.json({ status: "OK", service: "booking-service" });
+});
+
 app.use("/api/stations", stationRoutes);
 app.use("/api/internal/station-search-copies", stationSearchSyncRoutes);
 app.use("/api/bookings", bookingRoutes);
