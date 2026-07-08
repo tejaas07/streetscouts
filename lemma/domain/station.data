@@ -1,0 +1,49 @@
+context ChargingStationManagement {
+
+    // @MongooseTimestamps (createdAt, updatedAt auto-managed, not modeled as explicit fields)
+    // @MongooseIndex(ownerId, operationalStatus) - compound index
+    structure ChargingStation<aggregate, entity> {
+        string id<identifier>,
+        string ownerId,
+        // references User aggregate root owned by user-service (separate BC)
+        // @MongooseIndex
+        string name,
+        // @MongooseMinLength(2)
+        Location location<part>,
+        ConnectorType connectorType,
+        OperationalStatus operationalStatus,
+        // @MongooseDefault("AVAILABLE")
+        boolean inUse,
+        // @MongooseDefault(false)
+
+        // service-layer patch operation; only fields present in the request are applied
+        procedure setUsageStatus(inUse: boolean, operationalStatus: OperationalStatus)
+    }
+
+    structure Location<valueObject> {
+        string address,
+        double lat,
+        // @MongooseRange(-90, 90)
+        double lng
+        // @MongooseRange(-180, 180)
+    }
+
+    // Owning context's connector vocabulary. Distinct from BookingManagement's
+    // SearchConnectorType, which is a separate read-model enum, not a derivative of this one.
+    enum ConnectorType {
+        Type_1,
+        Type_2,
+        CCS,
+        CHAdeMO
+        // literals kept verbatim from Mongoose enum array (mixed casing preserved
+        // deliberately — must match schema exactly for model/source consistency)
+    }
+
+    // Owning context's status vocabulary. Distinct from BookingManagement's
+    // SearchOperationalStatus, which is a separate read-model enum, not a derivative of this one.
+    enum OperationalStatus {
+        AVAILABLE,
+        OUT_OF_ORDER,
+        MAINTENANCE
+    }
+}

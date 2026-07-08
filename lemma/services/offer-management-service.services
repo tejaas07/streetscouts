@@ -1,0 +1,67 @@
+import datatypes from "../domain/offer-management.data" as OfferDomain
+
+microservice OfferManagementService {
+
+    interface OfferInterface {
+
+        // POST /api/offers
+        createOffer(stationId: string, ownerId: string, startTime: date, endTime: date, price: OfferDomain.Price)
+            : OfferDomain.Offer,
+
+        // GET /api/offers?stationId=&ownerId=&status=
+        getOffers(filters: OfferDomain.OfferQueryFilters)
+            : OfferDomain.Offer[],
+
+        // GET /api/offers/:id
+        getOfferById(offerId: string)
+            : OfferDomain.Offer,
+
+        // PUT /api/offers/:id
+        // status, heldByBookingId, heldUntil and confirmedBookingId are stripped from the
+        // request before it reaches the repository — those fields may only change via
+        // reserve/confirm/release below.
+        updateOffer(offerId: string, offer: OfferDomain.Offer)
+            : OfferDomain.Offer,
+
+        // DELETE /api/offers/:id
+        deleteOffer(offerId: string)
+            : boolean
+    }
+
+    // Separated from OfferInterface deliberately: this is the interface booking-service
+    // actually calls per the settled architecture (customer/supplier relationship in the
+    // context map), distinct from the owner-facing CRUD above. All three enforce the
+    // AVAILABLE -> HELD -> BOOKED state machine via OfferRepository.atomicTransition,
+    // matching on current status so concurrent callers cannot both win a hold.
+    interface OfferLifecycleInterface {
+
+        // POST /api/offers/:id/reserve
+        // AVAILABLE -> HELD. Idempotent for the same bookingId while still HELD (refreshes
+        // heldUntil); reclaims an expired hold from another booking and retries once.
+        reserve(offerId: string, bookingId: string, holdMinutes: double)
+            : OfferDomain.Offer,
+
+        // POST /api/offers/:id/confirm
+        // HELD -> BOOKED. Only succeeds if the offer is still held by this bookingId.
+        // Idempotent if already BOOKED and confirmedBookingId matches.
+        confirm(offerId: string, bookingId: string)
+            : OfferDomain.Offer,
+
+        // POST /api/offers/:id/release
+        // HELD -> AVAILABLE. Only succeeds if the offer is still held by this bookingId;
+        // idempotent if already AVAILABLE.
+        release(offerId: string, bookingId: string)
+            : OfferDomain.Offer
+    }
+
+    // Outbound call made by this service when creating an Offer, to confirm the referenced
+    // station actually exists in ChargingStationManagement. Fail-open: if the target service
+    // is unreachable, misconfigured, or returns a non-404 error, station validation is
+    // skipped and offer creation proceeds anyway. Only an explicit 404 blocks creation.
+    interface ChargingStationValidationClient {
+
+        // GET {CHARGING_STATION_SERVICE_URL}/api/stations/:stationId
+        stationExists(stationId: string)
+            : boolean
+    }
+}
