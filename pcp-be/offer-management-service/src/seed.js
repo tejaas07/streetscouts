@@ -14,14 +14,22 @@ import logger from "./config/logger.js";
 // -----------------------------------------------------------------------------
 const OWNER_ID = "650000000000000000000001";
 
-const hoursFromNow = (h) => new Date(Date.now() + h * 60 * 60 * 1000);
+// Future date helper: `daysAhead` days from today at the given UTC hour. Offers
+// use wide, multi-hour windows a day or two ahead so they stay AVAILABLE (and
+// visible in featured/search) across repeated testing instead of expiring.
+const futureDate = (daysAhead, hh, mm = 0) => {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + daysAhead);
+  d.setUTCHours(hh, mm, 0, 0);
+  return d;
+};
 
 const OFFERS = [
   {
     _id: "652000000000000000000001",
     stationId: "651000000000000000000001",
     ownerId: OWNER_ID,
-    timeInterval: { startTime: hoursFromNow(1), endTime: hoursFromNow(2) },
+    timeInterval: { startTime: futureDate(1, 8), endTime: futureDate(1, 20) },
     price: { amount: 12.5, currency: "EUR" },
     status: "AVAILABLE",
   },
@@ -29,7 +37,7 @@ const OFFERS = [
     _id: "652000000000000000000002",
     stationId: "651000000000000000000002",
     ownerId: OWNER_ID,
-    timeInterval: { startTime: hoursFromNow(3), endTime: hoursFromNow(4) },
+    timeInterval: { startTime: futureDate(1, 8), endTime: futureDate(1, 20) },
     price: { amount: 9.0, currency: "EUR" },
     status: "AVAILABLE",
   },
@@ -37,7 +45,7 @@ const OFFERS = [
     _id: "652000000000000000000003",
     stationId: "651000000000000000000003",
     ownerId: OWNER_ID,
-    timeInterval: { startTime: hoursFromNow(5), endTime: hoursFromNow(6) },
+    timeInterval: { startTime: futureDate(2, 8), endTime: futureDate(2, 20) },
     price: { amount: 15.0, currency: "EUR" },
     status: "AVAILABLE",
   },

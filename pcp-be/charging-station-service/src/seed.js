@@ -13,28 +13,30 @@ import logger from "./config/logger.js";
 // -----------------------------------------------------------------------------
 const OWNER_ID = "650000000000000000000001";
 
+// Coordinates are in Berlin to match the frontend's default search location
+// (52.52, 13.405) so the seeded stations appear as nearby slots by default.
 const STATIONS = [
   {
     _id: "651000000000000000000001",
     ownerId: OWNER_ID,
-    name: "Dortmund Hbf FastCharge",
-    location: { address: "Königswall 15, 44137 Dortmund", lat: 51.5175, lng: 7.459 },
+    name: "Berlin Mitte FastCharge",
+    location: { address: "Friedrichstraße 100, 10117 Berlin", lat: 52.5096, lng: 13.3761 },
     connectorType: "CCS",
     operationalStatus: "AVAILABLE",
   },
   {
     _id: "651000000000000000000002",
     ownerId: OWNER_ID,
-    name: "Phoenix See Charger",
-    location: { address: "Hörder Bahnhofstraße 20, 44263 Dortmund", lat: 51.4894, lng: 7.506 },
+    name: "Alexanderplatz Charger",
+    location: { address: "Alexanderplatz 1, 10178 Berlin", lat: 52.5219, lng: 13.4132 },
     connectorType: "Type_2",
     operationalStatus: "AVAILABLE",
   },
   {
     _id: "651000000000000000000003",
     ownerId: OWNER_ID,
-    name: "FH Dortmund Campus Point",
-    location: { address: "Sonnenstraße 96, 44139 Dortmund", lat: 51.4966, lng: 7.4599 },
+    name: "Tempelhof EV Point",
+    location: { address: "Tempelhofer Damm 200, 12099 Berlin", lat: 52.4729, lng: 13.4009 },
     connectorType: "CHAdeMO",
     operationalStatus: "MAINTENANCE",
   },
