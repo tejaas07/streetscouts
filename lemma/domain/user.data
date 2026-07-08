@@ -1,25 +1,35 @@
 context UserManagement {
 
+    // @Entity
+    // @Table(name = "users")
     structure User {
         string id,
-        string firstName,
-        string lastName,
+        string name,
         string email,
         string password,
-        UserRole role
+        UserRole[] roles,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date createdAt,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date updatedAt
     }
 
     structure LoginRequest {
         string email,
-        string password
+        string password,
+        UserRole role
     }
 
     structure RegisterRequest {
-        string firstName,
-        string lastName,
+        string name,
         string email,
         string password,
-        UserRole role
+        UserRole[] roles
+    }
+
+    structure AuthResponse {
+        string token,
+        User user
     }
 
     enum UserRole {
