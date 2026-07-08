@@ -10,9 +10,16 @@ const startBody = z.object({
   stationId: z.string().min(1),
   userId: z.string().min(1),
 });
+const listQuery = z.object({
+  status: z.enum(["ACTIVE", "COMPLETED", "CANCELLED"]).optional(),
+  stationId: z.string().min(1).optional(),
+  bookingId: z.string().min(1).optional(),
+  userId: z.string().min(1).optional(),
+});
 
 const router = Router();
 
+router.get("/", validate({ query: listQuery }), sessionController.listSessions);
 router.post("/start", validate({ body: startBody }), sessionController.startSession);
 router.put("/:id/end", validate({ params: idParam }), sessionController.endSession);
 router.put("/:id/cancel", validate({ params: idParam }), sessionController.cancelSession);

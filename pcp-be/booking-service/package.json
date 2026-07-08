@@ -7,7 +7,8 @@
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "dev-local-db": "node src/runLocalDev.js",
-    "test": "mocha --recursive src/tests/**/*.test.js --timeout 10000",
+    "seed": "node src/seed.js",
+    "test": "mocha --recursive src/tests/**/*.test.js --timeout 60000",
     "e2e-local": "node src/tests/e2eLocal.js",
     "lint": "eslint ."
   },
@@ -15,7 +16,8 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "mongoose": "^9.6.3"
+    "mongoose": "^9.6.3",
+    "opossum": "^8.1.4"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

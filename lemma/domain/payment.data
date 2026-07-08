@@ -1,0 +1,40 @@
+context PaymentManagement {
+
+    // @Entity
+    // @Table(name = "payments")
+    structure Payment {
+        string id,
+        string userId,
+        string bookingId,
+        float amount,
+        string currency,
+        PaymentMethod paymentMethod,
+        PaymentStatus paymentStatus,
+        string transactionId,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date createdAt,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date updatedAt
+    }
+
+    structure CreatePaymentRequest {
+        string userId,
+        string bookingId,
+        float amount,
+        PaymentMethod paymentMethod
+    }
+
+    enum PaymentMethod {
+        CARD,
+        PAYPAL,
+        GOOGLE_PAY,
+        APPLE_PAY
+    }
+
+    enum PaymentStatus {
+        PENDING,
+        SUCCESS,
+        FAILED,
+        REFUNDED
+    }
+}

@@ -1,14 +1,22 @@
 context ChargingSessionManagement {
 
+    // @Entity
+    // @Table(name = "sessions")
     structure ChargingSession {
         string id,
         string bookingId,
         string stationId,
         string userId,
+        // @Temporal(TemporalType.TIMESTAMP)
         date startTime,
+        // @Temporal(TemporalType.TIMESTAMP)
         date endTime,
         SessionStatus status,
-        int durationMinutes
+        int durationMinutes,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date createdAt,
+        // @Temporal(TemporalType.TIMESTAMP)
+        date updatedAt
     }
 
     structure StartSessionRequest {

@@ -6,6 +6,7 @@ import {
   getUserById,
   updateUser,
   deleteUser,
+  updateUserRole,
 } from "../controllers/userController.js";
 
 const router = express.Router();
@@ -17,6 +18,8 @@ router.get("/", getUsers);
 router.get("/:id", getUserById);
 
 router.put("/:id", updateUser);
+
+router.put("/role/:id", updateUserRole);
 
 router.delete("/:id", deleteUser);
 

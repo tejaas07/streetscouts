@@ -1,0 +1,108 @@
+context OfferManagement {
+
+    // @MongooseTimestamps
+    // @MongooseCompoundIndex(stationId, status)
+    structure Offer<aggregate, entity> {
+        string id<identifier>,
+        string stationId,
+        // references ChargingStation aggregate root in ChargingStationManagement
+        // validated at creation time via a synchronous call to charging-station-service
+        // (see ChargingStationService::StationInterface.getStationById in the services model);
+        // that call is currently fail-open — see note below
+        // @MongooseIndex
+        string ownerId,
+        // @MongooseIndex
+        TimeInterval timeInterval<part>,
+        Price price<part>,
+        OfferStatus status,
+        // @MongooseDefault("AVAILABLE")
+        // @MongooseIndex
+        string heldByBookingId,
+        // @MongooseDefault(null); set when booking-service places a hold
+        date heldUntil,
+        // @MongooseDefault(null); hold expiry timestamp; governs whether *another*
+        // booking may reclaim the offer, not whether the holding booking may still confirm
+
+        string confirmedBookingId,
+        // @MongooseDefault(null); set once a hold is confirmed into a booking
+
+        // Status transitions are only ever performed through these three operations;
+        // the generic update operation explicitly strips status/hold/confirmation fields
+        // so those invariants cannot be bypassed through PUT /offers/:id.
+        procedure reserve(bookingId: string, holdMinutes: double),
+        procedure confirm(bookingId: string),
+        procedure release(bookingId: string)
+    }
+
+    structure TimeInterval<valueObject> {
+        date startTime,
+        date endTime,
+
+        function durationMinutes<sideEffectFree>(): double,
+        function overlaps<sideEffectFree>(other: TimeInterval): boolean
+    }
+
+    structure Price<valueObject> {
+        double amount,
+        // must be >= 0
+        string currency
+        // one of SUPPORTED_CURRENCIES; default "EUR" if not supplied
+    }
+
+    enum Currency {
+        EUR,
+        USD,
+        GBP
+    }
+
+    structure OfferFactory<factory> {
+        // Validates and assembles the payload for a new Offer prior to persistence;
+        // does not itself call the repository.
+        function buildOfferPayload(stationId: string, ownerId: string, startTime: date, endTime: date, price: Price): Offer
+    }
+
+    structure OfferRepository<repository> {
+        function findById(offerId: string): Offer,
+        function findAll(filters: OfferQueryFilters): Offer[],
+        function create(payload: Offer): Offer,
+        function updateFields(offerId: string, updateData: Offer): Offer,
+        function deleteById(offerId: string): Offer,
+
+        // Conditional update used by reserve/confirm/release: only applies `set`/`unset`
+        // if the offer's current status is one of `fromStatuses` (and `extraMatch`, if given,
+        // also matches) — otherwise returns null so the caller can distinguish
+        // "not found" from "not in the right state".
+        function atomicTransition(request: AtomicTransitionRequest): Offer
+    }
+
+    structure OfferQueryFilters<valueObject> {
+        string stationId,
+        string ownerId,
+        OfferStatus status
+    }
+
+    // Simplified representation of the Mongo-style conditional-update shape actually used
+    // by OfferRepository.atomicTransition; in code `extraMatch`/`set` are partial-field
+    // patches and `unset` is a list of field names, not a fixed structure.
+    structure AtomicTransitionRequest<valueObject> {
+        string offerId,
+        OfferStatus[] fromStatuses,
+        OfferStatusPatch extraMatch,
+        OfferStatusPatch set,
+        string[] unset
+    }
+
+    structure OfferStatusPatch<valueObject> {
+        OfferStatus status,
+        string heldByBookingId,
+        date heldUntil,
+        string confirmedBookingId
+    }
+
+    enum OfferStatus {
+        AVAILABLE,
+        HELD,
+        BOOKED,
+        CANCELLED
+    }
+}

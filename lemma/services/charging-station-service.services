@@ -1,0 +1,46 @@
+import datatypes from "../domain/charging-station-management.data" as StationDomain
+
+microservice ChargingStationService {
+
+    interface StationInterface {
+
+        // POST /api/stations
+        createStation(ownerId: string, name: string, location: StationDomain.Location, connectorType: StationDomain.ConnectorType)
+            : StationDomain.ChargingStation,
+
+        // GET /api/stations?ownerId=&operationalStatus=&connectorType=
+        getStations(ownerId: string, operationalStatus: StationDomain.OperationalStatus, connectorType: StationDomain.ConnectorType)
+            : StationDomain.ChargingStation[],
+
+        // GET /api/stations/:id
+        getStationById(stationId: string)
+            : StationDomain.ChargingStation,
+
+        // PUT /api/stations/:id
+        updateStation(stationId: string, station: StationDomain.ChargingStation)
+            : StationDomain.ChargingStation,
+
+        // DELETE /api/stations/:id
+        deleteStation(stationId: string)
+            : boolean,
+
+        // PATCH /api/stations/:id/status
+        // Partial patch: caller supplies inUse and/or operationalStatus; at least one required.
+        updateStationStatus(stationId: string, inUse: boolean, operationalStatus: StationDomain.OperationalStatus)
+            : StationDomain.ChargingStation
+    }
+
+    // Outbound calls made by this service to booking-service after every create/update/delete
+    // on a station, so BookingManagement's StationSearchCopy stays in sync. Fire-and-forget:
+    // failures are logged and swallowed, they do not fail the originating station operation.
+    interface BookingSearchSyncClient {
+
+        // PUT {BOOKING_SERVICE_URL}/internal/station-search-copies/:stationId
+        syncStationSearchCopy(station: StationDomain.ChargingStation)
+            : void,
+
+        // DELETE {BOOKING_SERVICE_URL}/internal/station-search-copies/:stationId
+        deleteStationSearchCopy(stationId: string)
+            : void
+    }
+}

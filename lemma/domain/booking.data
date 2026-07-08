@@ -2,11 +2,9 @@ context BookingManagement {
 
     // @Entity
     // @Table(name = "stations")
-    structure Station {
+    structure StationSearchCopy {
         string id,
         string name,
-        // @Column(name = "power_capacity_kw")
-        double powerCapacityKw,
         ConnectorType connectorType,
         StationStatus operationalStatus,
         boolean isCurrentlyInUse,
@@ -25,11 +23,12 @@ context BookingManagement {
         double longitude
     }
 
-    // @Entity
-    // @Table(name = "slots")
-    structure Slot {
+    // Projection of an AVAILABLE/HELD/BOOKED offer for booking search results.
+    // Offer Management owns the authoritative availability lifecycle.
+    structure SlotProjection {
         string id,
         string stationId,
+        string offerId,
         // @Temporal(TemporalType.TIMESTAMP)
         date startTime,
         // @Temporal(TemporalType.TIMESTAMP)
@@ -48,6 +47,8 @@ context BookingManagement {
     structure Booking {
         string id,
         string slotId,
+        string stationId,
+        string offerId,
         string userId,
         // @Temporal(TemporalType.TIMESTAMP)
         date startTime,
@@ -70,14 +71,33 @@ context BookingManagement {
     structure BookingRequest {
         string slotId,
         string userId,
-        double agreedPrice
+        string offerId
     }
 
-    structure BookingConfirmation {
-        string bookingId,
+    structure SlotRequest {
+        string offerId
+    }
+
+    structure FeaturedSlot {
+        SlotProjection slot,
+        StationSearchCopy station
+    }
+
+    structure AvailabilitySearchRequest {
+        date from,
+        date to,
+        ConnectorType connectorType,
+        double latitude,
+        double longitude,
+        double radiusKm
+    }
+
+    structure BookingQuery {
+        string stationId,
         string userId,
-        double agreedPrice,
-        BookingStatus status
+        BookingStatus status,
+        date from,
+        date to
     }
 
     enum StationStatus {

@@ -1,5 +1,14 @@
 import * as sessionService from "../services/sessionService.js";
 
+export const listSessions = async (req, res, next) => {
+  try {
+    const sessions = await sessionService.listSessions(req.query);
+    res.status(200).json({ success: true, data: sessions });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const startSession = async (req, res, next) => {
   try {
     const { bookingId, stationId, userId } = req.body;

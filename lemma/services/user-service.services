@@ -1,0 +1,35 @@
+import datatypes from "../domain/user.data" as UserDomain
+
+microservice UserService {
+
+    interface UserInterface {
+
+        // POST /users  — register a new user; returns a JWT and the created user
+        createUser(user: UserDomain.RegisterRequest)
+            : UserDomain.AuthResponse,
+
+        // POST /auth/login  — authenticate; returns a JWT and the user
+        loginUser(credentials: UserDomain.LoginRequest)
+            : UserDomain.AuthResponse,
+
+        // GET /users
+        listUsers()
+            : UserDomain.User[],
+
+        // GET /users/:id
+        getUser(userId: string)
+            : UserDomain.User,
+
+        // PUT /users/:id
+        updateUser(userId: string, user: UserDomain.User)
+            : UserDomain.User,
+
+        // PUT /users/role/:id  — add a role to the user
+        updateUserRole(userId: string, role: UserDomain.UserRole)
+            : UserDomain.User,
+
+        // DELETE /users/:id
+        deleteUser(userId: string)
+            : string
+    }
+}

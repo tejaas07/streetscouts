@@ -1,0 +1,18 @@
+{
+  "name": "config-service",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/server.js",
+  "description": "Centralized configuration server (Spring Cloud Config equivalent). Serves per-service config over REST from the config-repo directory.",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}

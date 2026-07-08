@@ -19,6 +19,11 @@ app.get("/", (req, res) => {
   });
 });
 
+// Health endpoint used by Consul's service check.
+app.get("/health", (req, res) => {
+  res.json({ status: "OK", service: "payment-service" });
+});
+
 app.use("/api/payments", paymentRoutes);
 
 export default app;

@@ -1,0 +1,31 @@
+import datatypes from "../domain/payment.data" as PaymentDomain
+
+microservice PaymentService {
+
+    interface PaymentInterface {
+
+        // POST /payments  — a successful payment confirms the linked booking
+        createPayment(payment: PaymentDomain.CreatePaymentRequest)
+            : PaymentDomain.Payment,
+
+        // GET /payments
+        listPayments()
+            : PaymentDomain.Payment[],
+
+        // GET /payments/:id
+        getPayment(paymentId: string)
+            : PaymentDomain.Payment,
+
+        // GET /payments/user/:id
+        getPaymentsByUser(userId: string)
+            : PaymentDomain.Payment[],
+
+        // PUT /payments/:id
+        updatePayment(paymentId: string, payment: PaymentDomain.Payment)
+            : PaymentDomain.Payment,
+
+        // DELETE /payments/:id
+        deletePayment(paymentId: string)
+            : string
+    }
+}

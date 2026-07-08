@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema } from "@/utils/Validators";
@@ -22,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { loginUser } from "@/services/authService";
 import { useRouter } from "next/navigation";
+import { persistAuthSession } from "@/lib/authSession";
 
 export function LoginForm({ className, ...props }) {
   const {
@@ -44,14 +46,8 @@ export function LoginForm({ className, ...props }) {
   const onSubmit = async (values) => {
     try {
       const data = await loginUser(values);
-
-      console.log(data.user);
-
-      localStorage.setItem("token", data.user);
-
-      console.log(data);
-
-      router.push("/payment");
+      persistAuthSession(data, values.role);
+      router.push("/dashboard");
     } catch (error) {
       console.error(error);
 
@@ -153,10 +149,10 @@ export function LoginForm({ className, ...props }) {
                 </Button>
 
                 <FieldDescription className="mt-4 text-center">
-                  Don't have an account?{" "}
-                  <a href="#" className="underline">
+                  Don&apos;t have an account?{" "}
+                  <Link href="/" className="underline">
                     Sign up
-                  </a>
+                  </Link>
                 </FieldDescription>
               </Field>
             </FieldGroup>

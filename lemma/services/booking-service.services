@@ -2,50 +2,46 @@ import datatypes from "../domain/booking.data" as BookingDomain
 
 microservice BookingService {
 
-    interface StationInterface {
+    interface AvailabilityInterface {
 
         // POST /stations
-        createStation(name: string, powerCapacityKw: double, connectorType: string, location: BookingDomain.Location, ownerId: string)
-            : BookingDomain.Station,
+        createStationSearchCopy(name: string, connectorType: string, location: BookingDomain.Location, ownerId: string)
+            : BookingDomain.StationSearchCopy,
 
         // GET /stations
-        getAllStations()
-            : BookingDomain.Station[],
+        getAllStationSearchCopies()
+            : BookingDomain.StationSearchCopy[],
+
+        // GET /stations/featured
+        getFeaturedSlots(latitude: double, longitude: double, radiusKm: double)
+            : BookingDomain.FeaturedSlot[],
+
+        // GET /stations/search?from=&to=&connectorType=&latitude=&longitude=&radiusKm=
+        searchAvailability(request: BookingDomain.AvailabilitySearchRequest)
+            : BookingDomain.FeaturedSlot[],
 
         // GET /stations/:id
-        getStationById(stationId: string)
-            : BookingDomain.Station,
+        getStationSearchCopyById(stationId: string)
+            : BookingDomain.StationSearchCopy,
 
         // PUT /stations/:id
-        updateStation(stationId: string, station: BookingDomain.Station)
-            : BookingDomain.Station,
+        updateStationSearchCopy(stationId: string, station: BookingDomain.StationSearchCopy)
+            : BookingDomain.StationSearchCopy,
 
         // DELETE /stations/:id
-        deleteStation(stationId: string)
+        deleteStationSearchCopy(stationId: string)
             : boolean
     }
 
-    interface SlotInterface {
+    interface SlotProjectionInterface {
 
-        // POST /slots
-        createSlot(stationId: string, startTime: date, endTime: date, offeredPrice: double)
-            : BookingDomain.Slot,
+        // POST /stations/:id/slots
+        createSlot(stationId: string, request: BookingDomain.SlotRequest)
+            : BookingDomain.SlotProjection,
 
-        // GET /slots/station/:stationId
+        // GET /stations/:id/slots
         getSlotsByStation(stationId: string)
-            : BookingDomain.Slot[],
-
-        // GET /slots/:id
-        getSlotById(slotId: string)
-            : BookingDomain.Slot,
-
-        // PUT /slots/:id
-        updateSlot(slotId: string, slot: BookingDomain.Slot)
-            : BookingDomain.Slot,
-
-        // DELETE /slots/:id
-        deleteSlot(slotId: string)
-            : boolean
+            : BookingDomain.SlotProjection[]
     }
 
     interface BookingInterface {
@@ -54,24 +50,20 @@ microservice BookingService {
         createBooking(request: BookingDomain.BookingRequest)
             : BookingDomain.Booking,
 
+        // GET /bookings?stationId=&userId=&status=&from=&to=
+        getBookings(query: BookingDomain.BookingQuery)
+            : BookingDomain.Booking[],
+
         // GET /bookings/:id
         getBookingById(bookingId: string)
             : BookingDomain.Booking,
 
-        // GET /bookings/user/:userId
-        getBookingsByUser(userId: string)
-            : BookingDomain.Booking[],
-
         // PUT /bookings/:id/confirm
         confirmBooking(bookingId: string)
-            : BookingDomain.BookingConfirmation,
+            : BookingDomain.Booking,
 
         // PUT /bookings/:id/cancel
         cancelBooking(bookingId: string)
-            : BookingDomain.Booking,
-
-        // PUT /bookings/:id/complete
-        completeBooking(bookingId: string)
             : BookingDomain.Booking
     }
 }

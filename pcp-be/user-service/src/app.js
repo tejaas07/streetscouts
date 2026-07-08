@@ -12,8 +12,6 @@ app.use(cors());
 
 app.use(express.json());
 
-console.log(`Hello ${process.env.MONGO_URI}`);
-
 app.use(express.urlencoded({ extended: true }));
 
 app.get("/", (req, res) => {
@@ -21,6 +19,11 @@ app.get("/", (req, res) => {
     success: true,
     message: "API is running",
   });
+});
+
+// Health endpoint used by Consul's service check.
+app.get("/health", (req, res) => {
+  res.json({ status: "OK", service: "user-service" });
 });
 
 app.use("/api/users", userRoutes);

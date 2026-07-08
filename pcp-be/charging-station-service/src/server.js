@@ -2,20 +2,29 @@ import dotenv from "dotenv";
 import app from "./app.js";
 import connectDB from "./config/db.js";
 import logger from "./config/logger.js";
+import { loadRemoteConfig } from "./config/loadConfig.js";
+import consul from "./config/consul.js";
 
 dotenv.config();
 
-const PORT = process.env.PORT || 5002;
+const SERVICE_NAME = process.env.SERVICE_NAME || "charging-station-service";
 
 const start = async () => {
+  // Pull centralized config before anything reads process.env for real.
+  await loadRemoteConfig(SERVICE_NAME);
+
   await connectDB();
 
-  const server = app.listen(PORT, () => {
+  const PORT = process.env.PORT || 5002;
+
+  const server = app.listen(PORT, async () => {
     logger.info(`Charging Station service listening on port ${PORT}`);
+    await consul.registerService({ name: SERVICE_NAME, port: PORT });
   });
 
-  const shutdown = (signal) => {
+  const shutdown = async (signal) => {
     logger.info(`Received ${signal}, shutting down gracefully...`);
+    await consul.deregisterService();
     server.close(() => {
       logger.info("HTTP server closed");
       process.exit(0);

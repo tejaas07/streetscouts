@@ -12,7 +12,6 @@ const locationSchema = new mongoose.Schema(
 const stationSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
-    powerCapacityKw: { type: Number, required: true, min: 0 },
     connectorType: {
       type: String,
       enum: ["TYPE2", "CCS", "CHADEMO", "OTHER"],
@@ -28,9 +27,9 @@ const stationSchema = new mongoose.Schema(
     ownerId: { type: String, required: true },
     location: { type: locationSchema, required: true },
   },
-  { timestamps: true },
+  { timestamps: true, collection: "stations" },
 );
 
-const Station = mongoose.model("Station", stationSchema);
+const StationSearchCopy = mongoose.model("StationSearchCopy", stationSchema);
 
-export default Station;
+export default StationSearchCopy;
