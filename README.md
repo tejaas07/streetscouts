@@ -1,5 +1,7 @@
 # Park & Charge Platform (StreetScout)
 
+For detailed setup and startup instructions, see the [Running Guide](https://github.com/tejaas07/streetscouts/wiki/05-Running-Guide) in the project wiki.
+
 A microservice-based platform for discovering, booking, and paying for electric-vehicle
 charging sessions. Station owners publish availability offers; drivers search nearby
 stations, book a slot, pay, and start a charging session — while owners track usage
