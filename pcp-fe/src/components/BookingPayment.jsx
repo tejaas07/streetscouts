@@ -175,12 +175,29 @@ export default function BookingPayment({ bookingId }) {
                       id="paymentMethod"
                       value={paymentMethod}
                       onChange={(event) => setPaymentMethod(event.target.value)}
-                      className="h-9 w-full rounded-4xl border border-input bg-input/30 px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      className="h-9 w-full rounded-4xl border border-input bg-input/30 px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
-                      <option value="CARD">Card</option>
-                      <option value="PAYPAL">PayPal</option>
-                      <option value="GOOGLE_PAY">Google Pay</option>
-                      <option value="APPLE_PAY">Apple Pay</option>
+                      <option className="bg-background text-foreground" value="CARD">
+                        Card
+                      </option>
+                      <option
+                        className="bg-background text-foreground"
+                        value="PAYPAL"
+                      >
+                        PayPal
+                      </option>
+                      <option
+                        className="bg-background text-foreground"
+                        value="GOOGLE_PAY"
+                      >
+                        Google Pay
+                      </option>
+                      <option
+                        className="bg-background text-foreground"
+                        value="APPLE_PAY"
+                      >
+                        Apple Pay
+                      </option>
                     </select>
                   </Field>
                 </FieldGroup>
