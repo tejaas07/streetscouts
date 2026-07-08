@@ -1,45 +1,44 @@
 // REST client for charging-session-service. When a booking is confirmed we ask
 // the session service to start a charging session. This is best-effort: a
-// failure is logged but must not fail the confirmation itself.
+// failure must not fail the confirmation itself.
+//
+// The location is resolved through Consul (service discovery) and the call is
+// guarded by an Opossum circuit breaker whose fallback returns null, so an
+// unhealthy session service never blocks booking confirmation.
 
-const baseUrl = () =>
-  process.env.CHARGING_SESSION_URL || "http://charging-session-service:3007";
+import { discover } from "../config/consul.js";
+import { createBreaker } from "../lib/breaker.js";
 
-const postWithRetry = async (url, body, attempts = 3, delay = 200) => {
-  let lastErr;
-  for (let i = 0; i < attempts; i++) {
-    try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}: ${await res.text()}`);
-      }
-      return await res.json();
-    } catch (err) {
-      lastErr = err;
-      if (i < attempts - 1) {
-        await new Promise((resolve) => setTimeout(resolve, delay * 2 ** i));
-      }
-    }
-  }
-  throw lastErr;
-};
+const resolveSessionUrl = () =>
+  discover(
+    "charging-session-service",
+    process.env.CHARGING_SESSION_URL || "http://charging-session-service:3007",
+  );
 
-// Starts a session and returns the new session id, or null on failure.
 // The session service returns { success, data: { id, ... } }; older/test stubs
 // return { data: { sessionId } } or { sessionId }, so we accept all three.
-export const startSession = async ({ bookingId, stationId, userId }) => {
-  const result = await postWithRetry(`${baseUrl()}/sessions/start`, {
-    bookingId,
-    stationId,
-    userId,
+const startSessionHttp = async ({ bookingId, stationId, userId }) => {
+  const url = `${await resolveSessionUrl()}/sessions/start`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bookingId, stationId, userId }),
   });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+  }
+  const result = await res.json();
   return (
     result?.data?.id ?? result?.data?.sessionId ?? result?.sessionId ?? null
   );
 };
+
+const sessionBreaker = createBreaker(startSessionHttp, {
+  name: "charging-session-service",
+  fallback: () => null, // best-effort: never block booking confirmation
+});
+
+// Starts a session and returns the new session id, or null on failure.
+export const startSession = (payload) => sessionBreaker.fire(payload);
 
 export default { startSession };
