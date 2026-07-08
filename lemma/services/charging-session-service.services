@@ -4,8 +4,12 @@ microservice ChargingSessionService {
 
     interface SessionInterface {
 
+        // GET /sessions?status=&stationId=&bookingId=&userId=
+        listSessions(status: string, stationId: string, bookingId: string, userId: string)
+            : SessionDomain.ChargingSession[],
+
         // POST /sessions/start
-        startSession(bookingId: string, stationId: string, userId: string)
+        startSession(request: SessionDomain.StartSessionRequest)
             : SessionDomain.ChargingSession,
 
         // PUT /sessions/:id/end
